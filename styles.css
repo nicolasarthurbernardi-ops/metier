@@ -2978,8 +2978,9 @@ canvas {
   display: inline-block;
   color: transparent;
   background:
-    linear-gradient(180deg, rgba(166, 190, 212, 0.26), rgba(108, 131, 150, 0.1)),
-    radial-gradient(ellipse at 50% 42%, rgba(227, 236, 244, 0.24), rgba(3, 3, 3, 0.58));
+    linear-gradient(180deg, rgba(3, 3, 3, 0.04), rgba(3, 3, 3, 0.26)),
+    url("assets/hero-word-poster.jpg") center 42% / cover no-repeat,
+    linear-gradient(180deg, #c7d2dc, #7d8a96);
   -webkit-background-clip: text;
   background-clip: text;
   filter: brightness(0.94) contrast(1.05) drop-shadow(0 18px 34px rgba(0, 0, 0, 0.28));
@@ -3627,19 +3628,18 @@ canvas {
 
   .hero__name {
     width: calc(100% - 24px);
-    font-size: 36vw;
-    letter-spacing: -0.075em;
-    line-height: 0.79;
-    white-space: normal;
+    font-size: clamp(3.5rem, 30vw, 12rem);
+    letter-spacing: -0.085em;
+    line-height: 0.82;
+    white-space: nowrap;
   }
 
   .hero__line {
-    display: block;
+    display: inline;
   }
 
   .hero__video {
-    -webkit-mask-image: url("assets/hero-word-mask-narrow.png");
-    mask-image: url("assets/hero-word-mask-narrow.png");
+    display: none;
   }
 
   .hero__video-media {
@@ -3859,10 +3859,6 @@ canvas {
 }
 
 @media (max-width: 480px) {
-  .hero__name {
-    font-size: 36vw;
-  }
-
   .auth__button {
     padding: 0 10px;
   }

@@ -65,6 +65,10 @@
     const video = $("#heroVideo");
     if (!fill || !video || reducedMotion) return;
 
+    // No celular, o wordmark usa o quadro do filme como imagem (poster),
+    // sem baixar/rodar o vídeo inteiro. O desktop continua com o filme.
+    if (window.matchMedia && window.matchMedia("(max-width: 820px)").matches) return;
+
     const masksSupported = window.CSS && CSS.supports && (
       CSS.supports("mask-image", 'url("assets/hero-word-mask-wide.png")') ||
       CSS.supports("-webkit-mask-image", 'url("assets/hero-word-mask-wide.png")')
