@@ -24,10 +24,13 @@
   const summaryNode = document.getElementById("clientsSummary");
   const list = document.getElementById("clientsList");
   const emptyNode = document.getElementById("clientsEmpty");
+  const noteNode = document.getElementById("clientsNote");
 
   if (!form || !list) return;
 
   const STORAGE = "metier.clients.v1";
+  const SYNC_STORAGE = "metier.clients.sync.v1";
+  const CLOUD_KEY = "clients";
   const SERVICES = [
     { id: "site", label: "site" },
     { id: "video", label: "edição de vídeo" },
@@ -50,6 +53,9 @@
   let search = "";
   let closeTimer = 0;
   let closeToken = 0;
+  let syncTimer = 0;
+  let syncing = false;
+  let syncMeta = { remoteAt: "", dirty: false };
 
   const normalize = (value) =>
     String(value || "")
@@ -75,6 +81,25 @@
     if (submitButton) submitButton.disabled = !enabled;
   };
 
+  const parseClient = (item) => {
+    if (!item || typeof item !== "object" || !item.name) return null;
+
+    return {
+      id: String(item.id || makeId()),
+      name: String(item.name).slice(0, 80),
+      phone: String(item.phone || "").slice(0, 24),
+      purchaseDate: /^\d{4}-\d{2}-\d{2}$/.test(item.purchaseDate || "")
+        ? item.purchaseDate
+        : "",
+      site: String(item.site || "").slice(0, 200),
+      services: Array.isArray(item.services)
+        ? item.services.filter((id) => SERVICE_IDS.includes(id))
+        : [],
+      createdAt: Number(item.createdAt) || Date.now(),
+      updatedAt: Number(item.updatedAt) || Number(item.createdAt) || Date.now()
+    };
+  };
+
   const load = () => {
     let saved = null;
     try {
@@ -84,25 +109,35 @@
     }
     if (!Array.isArray(saved)) return [];
 
-    return saved
-      .filter((item) => item && typeof item === "object" && item.name)
-      .map((item) => ({
-        id: String(item.id || makeId()),
-        name: String(item.name).slice(0, 80),
-        phone: String(item.phone || "").slice(0, 24),
-        purchaseDate: /^\d{4}-\d{2}-\d{2}$/.test(item.purchaseDate || "")
-          ? item.purchaseDate
-          : "",
-        site: String(item.site || "").slice(0, 200),
-        services: Array.isArray(item.services)
-          ? item.services.filter((id) => SERVICE_IDS.includes(id))
-          : [],
-        createdAt: Number(item.createdAt) || Date.now(),
-        updatedAt: Number(item.updatedAt) || Number(item.createdAt) || Date.now()
-      }));
+    return saved.map(parseClient).filter(Boolean);
   };
 
-  const save = () => {
+  const readSync = () => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(SYNC_STORAGE) || "null");
+      if (raw && typeof raw === "object") {
+        return {
+          remoteAt: String(raw.remoteAt || ""),
+          dirty: Boolean(raw.dirty)
+        };
+      }
+    } catch (error) {}
+    return { remoteAt: "", dirty: false };
+  };
+
+  const writeSync = () => {
+    try {
+      window.localStorage.setItem(SYNC_STORAGE, JSON.stringify(syncMeta));
+    } catch (error) {}
+  };
+
+  const setCloudNote = (message, isError) => {
+    if (!noteNode) return;
+    noteNode.textContent = message || "";
+    noteNode.classList.toggle("is-error", Boolean(isError));
+  };
+
+  const persist = () => {
     try {
       window.localStorage.setItem(STORAGE, JSON.stringify(clients));
       return true;
@@ -110,6 +145,154 @@
       setStatus("não foi possível salvar neste navegador.", true);
       return false;
     }
+  };
+
+  const markDirty = () => {
+    syncMeta.dirty = true;
+    writeSync();
+  };
+
+  const mergeLists = (localList, remoteList) => {
+    const byId = new Map();
+
+    localList.forEach((item) => {
+      if (item) byId.set(item.id, item);
+    });
+
+    remoteList.forEach((raw) => {
+      const item = parseClient(raw);
+      if (!item) return;
+      const current = byId.get(item.id);
+      if (!current || item.updatedAt >= current.updatedAt) {
+        byId.set(item.id, item);
+      }
+    });
+
+    return Array.from(byId.values());
+  };
+
+  const pushCloud = async () => {
+    if (!syncMeta.dirty) return;
+    if (!window.MetierCloud || typeof window.MetierCloud.push !== "function") return;
+
+    if (syncing) {
+      window.clearTimeout(syncTimer);
+      syncTimer = window.setTimeout(() => {
+        void pushCloud();
+      }, 1200);
+      return;
+    }
+
+    syncing = true;
+    const snapshot = clients.slice();
+
+    try {
+      const result = await window.MetierCloud.push(CLOUD_KEY, snapshot);
+
+      if (result.ok) {
+        syncMeta.dirty = false;
+        if (result.updatedAt) syncMeta.remoteAt = result.updatedAt;
+        writeSync();
+        setCloudNote("salvo na nuvem · sincronizado entre dispositivos.");
+      } else if (result.reason === "missing") {
+        setCloudNote("salvo neste navegador. sincronização ainda não ativada.");
+      } else if (result.reason === "network") {
+        setCloudNote("salvo neste navegador. sem conexão com a nuvem.");
+      }
+    } finally {
+      syncing = false;
+    }
+  };
+
+  const queuePush = () => {
+    window.clearTimeout(syncTimer);
+    syncTimer = window.setTimeout(() => {
+      void pushCloud();
+    }, 700);
+  };
+
+  const pullCloud = async () => {
+    if (!window.MetierCloud || typeof window.MetierCloud.pull !== "function") return;
+    if (syncing) return;
+
+    syncing = true;
+
+    try {
+      const result = await window.MetierCloud.pull(CLOUD_KEY);
+
+      if (!result.ok) {
+        if (result.reason === "missing") {
+          setCloudNote("salvo neste navegador. sincronização ainda não ativada.");
+        } else if (result.reason === "network") {
+          setCloudNote("salvo neste navegador. sem conexão com a nuvem.");
+        }
+        return;
+      }
+
+      const row = result.row;
+
+      if (!row) {
+        if (clients.length) {
+          markDirty();
+          queuePush();
+        } else {
+          setCloudNote("salvo na nuvem · sincronizado entre dispositivos.");
+        }
+        return;
+      }
+
+      const remote = Array.isArray(row.payload)
+        ? row.payload.map(parseClient).filter(Boolean)
+        : [];
+      const remoteAt = String(row.updated_at || "");
+      if (!remoteAt) return;
+
+      if (!syncMeta.remoteAt) {
+        clients = mergeLists(clients, remote);
+        persist();
+        syncMeta.remoteAt = remoteAt;
+        syncMeta.dirty = true;
+        writeSync();
+        render();
+        queuePush();
+        return;
+      }
+
+      if (remoteAt === syncMeta.remoteAt) {
+        if (syncMeta.dirty) queuePush();
+        else setCloudNote("salvo na nuvem · sincronizado entre dispositivos.");
+        return;
+      }
+
+      if (!syncMeta.dirty) {
+        clients = remote;
+        persist();
+        syncMeta.remoteAt = remoteAt;
+        syncMeta.dirty = false;
+        writeSync();
+        render();
+        setCloudNote("salvo na nuvem · sincronizado entre dispositivos.");
+        return;
+      }
+
+      // Mudou aqui e na nuvem: mantém a versão mais recente de cada ficha.
+      clients = mergeLists(clients, remote);
+      persist();
+      syncMeta.remoteAt = remoteAt;
+      syncMeta.dirty = true;
+      writeSync();
+      render();
+      queuePush();
+    } finally {
+      syncing = false;
+    }
+  };
+
+  const save = () => {
+    if (!persist()) return false;
+    markDirty();
+    queuePush();
+    return true;
   };
 
   const formatDate = (iso) => {
@@ -575,6 +758,7 @@
     root.classList.add("is-open");
     syncMode();
     render();
+    void pullCloud();
     window.setTimeout(() => {
       if (isOpen() && nameInput) nameInput.focus({ preventScroll: true });
     }, 110);
@@ -609,9 +793,11 @@
 
   if (closeButton) closeButton.addEventListener("click", () => close());
 
-  window.MetierClients = { open, close, isOpen };
+  window.MetierClients = { open, close, isOpen, sync: pullCloud };
 
+  syncMeta = readSync();
   clients = load();
   syncMode();
   render();
+  setCloudNote("salvo neste navegador.");
 })();

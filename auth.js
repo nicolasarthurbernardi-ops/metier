@@ -89,9 +89,8 @@
   };
 
   const setPanelContext = () => {
-    if (!window.MetierPanel || typeof window.MetierPanel.setContext !== "function") return;
     const user = session && session.user;
-    window.MetierPanel.setContext(
+    const next =
       user && role
         ? {
             client,
@@ -100,8 +99,18 @@
             role,
             source: roleSource,
           }
-        : null
-    );
+        : null;
+
+    if (window.MetierPanel && typeof window.MetierPanel.setContext === "function") {
+      window.MetierPanel.setContext(next);
+    }
+
+    // Mantém a sincronização alinhada à mesma sessão do painel.
+    if (window.MetierCloud && typeof window.MetierCloud.setContext === "function") {
+      window.MetierCloud.setContext(
+        next ? { client, email: next.email, role: next.role } : null
+      );
+    }
   };
 
   const staticMember = async (email) => {

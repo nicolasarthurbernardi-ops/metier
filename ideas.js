@@ -47,6 +47,7 @@
 
   const TABS = ["reply", "first", "tips"];
   const TAB_STORAGE = "metier.ideas.tab";
+  const STATE_STORAGE = "metier.ideas.v1";
   const AI_ENDPOINT = "https://text.pollinations.ai/openai";
   const AI_MODEL = "openai-fast";
   const OCR_SCRIPT = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
@@ -69,6 +70,11 @@
   let aiCooldownUntil = 0;
   let closeTimer = 0;
   let closeToken = 0;
+  let saveTimer = 0;
+  let cloudTimer = 0;
+  let stateUpdatedAt = 0;
+  let restoring = false;
+  let cloudBusy = false;
 
   const normalize = (value) => String(value || "").trim();
 
@@ -95,14 +101,20 @@
     if (!copied) throw new Error("copy");
   };
 
-  const setResult = (box, textNode, statusNode, text, source) => {
-    if (!textNode) return;
+  const paintResult = (box, textNode, text) => {
+    if (!textNode) return "";
     const clean = String(text || "").trim();
     textNode.textContent = clean;
     if (box) box.classList.toggle("has-result", Boolean(clean));
+    return clean;
+  };
+
+  const setResult = (box, textNode, statusNode, text, source) => {
+    const clean = paintResult(box, textNode, text);
 
     if (!clean) {
       setStatus(statusNode, "");
+      queueSave();
       return;
     }
 
@@ -110,6 +122,184 @@
       setStatus(statusNode, "modo local · ia indisponível agora. revise antes de enviar.");
     } else {
       setStatus(statusNode, "gerado com ia online · revise antes de enviar.");
+    }
+    queueSave();
+  };
+
+  const restoreResult = (box, textNode, statusNode, text) => {
+    const clean = paintResult(box, textNode, text);
+    setStatus(
+      statusNode,
+      clean ? "salvo anteriormente · revise antes de enviar." : ""
+    );
+  };
+
+  const readSavedState = () => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(STATE_STORAGE) || "null");
+      return raw && typeof raw === "object" ? raw : null;
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const buildState = () => {
+    const value = (node, max) => normalize(node && node.value).slice(0, max);
+    const result = (node) => normalize(node && node.textContent).slice(0, 6000);
+
+    return {
+      updatedAt: Date.now(),
+      tab: activeTab,
+      reply: {
+        lead: value(leadText, 2000),
+        service: value(replyService, 80),
+        goal: value(goalSelect, 120),
+        text: result(replyText)
+      },
+      first: {
+        name: value(leadName, 60),
+        company: value(leadCompany, 80),
+        service: value(firstService, 80),
+        context: value(firstContext, 1200),
+        text: result(firstText)
+      },
+      tips: {
+        context: value(tipsContext, 1200),
+        text: result(tipsText)
+      }
+    };
+  };
+
+  const writeLocalState = (state) => {
+    try {
+      window.localStorage.setItem(STATE_STORAGE, JSON.stringify(state));
+    } catch (error) {}
+  };
+
+  const applySavedState = (state) => {
+    if (!state || typeof state !== "object") return;
+
+    const setText = (node, text, max) => {
+      if (node && typeof text === "string") node.value = text.slice(0, max);
+    };
+    const setSelect = (node, text) => {
+      if (!node || typeof text !== "string") return;
+      if (Array.from(node.options).some((option) => option.value === text)) {
+        node.value = text;
+      }
+    };
+
+    const reply = state.reply || {};
+    const first = state.first || {};
+    const tips = state.tips || {};
+
+    setText(leadText, reply.lead, 2000);
+    setSelect(replyService, reply.service);
+    setSelect(goalSelect, reply.goal);
+    restoreResult(replyResult, replyText, replyStatus, reply.text);
+
+    setText(leadName, first.name, 60);
+    setText(leadCompany, first.company, 80);
+    setSelect(firstService, first.service);
+    setText(firstContext, first.context, 1200);
+    restoreResult(firstResult, firstText, firstStatus, first.text);
+
+    setText(tipsContext, tips.context, 1200);
+    restoreResult(tipsResult, tipsText, tipsStatus, tips.text);
+
+    if (TABS.includes(state.tab)) activeTab = state.tab;
+    stateUpdatedAt = Number(state.updatedAt) || 0;
+  };
+
+  const ideasCloudKey = () => {
+    const email =
+      (window.MetierCloud && window.MetierCloud.email && window.MetierCloud.email()) ||
+      (window.MetierAuth &&
+        window.MetierAuth.session &&
+        window.MetierAuth.session() &&
+        window.MetierAuth.session().user &&
+        window.MetierAuth.session().user.email) ||
+      "";
+    return email ? `ideas:${String(email).toLowerCase()}` : "";
+  };
+
+  const pushCloud = async () => {
+    if (cloudBusy) return;
+    if (!window.MetierCloud || typeof window.MetierCloud.push !== "function") return;
+    if (typeof window.MetierCloud.enabled === "function" && !window.MetierCloud.enabled()) {
+      return;
+    }
+
+    const key = ideasCloudKey();
+    if (!key) return;
+
+    const state = buildState();
+    cloudBusy = true;
+
+    try {
+      const result = await window.MetierCloud.push(key, state);
+      if (result.ok) stateUpdatedAt = state.updatedAt;
+    } catch (error) {
+      /* a cópia local continua válida */
+    } finally {
+      cloudBusy = false;
+    }
+  };
+
+  const queueCloud = () => {
+    window.clearTimeout(cloudTimer);
+    cloudTimer = window.setTimeout(() => {
+      void pushCloud();
+    }, 1100);
+  };
+
+  const saveState = () => {
+    const state = buildState();
+    stateUpdatedAt = state.updatedAt;
+    writeLocalState(state);
+    queueCloud();
+  };
+
+  const queueSave = () => {
+    if (restoring) return;
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(saveState, 350);
+  };
+
+  const pullCloud = async () => {
+    if (!window.MetierCloud || typeof window.MetierCloud.pull !== "function") return;
+    if (typeof window.MetierCloud.enabled === "function" && !window.MetierCloud.enabled()) {
+      return;
+    }
+
+    const key = ideasCloudKey();
+    if (!key) return;
+
+    try {
+      const result = await window.MetierCloud.pull(key);
+      if (!result.ok) return;
+
+      if (!result.row) {
+        if (stateUpdatedAt) queueCloud();
+        return;
+      }
+
+      const remote = result.row.payload;
+      if (!remote || typeof remote !== "object") return;
+
+      const remoteAt = Number(remote.updatedAt) || 0;
+
+      if (remoteAt > stateUpdatedAt) {
+        restoring = true;
+        applySavedState(remote);
+        restoring = false;
+        writeLocalState(remote);
+        setTab(activeTab);
+      } else if (stateUpdatedAt > remoteAt) {
+        queueCloud();
+      }
+    } catch (error) {
+      /* sem nuvem: o estado local permanece */
     }
   };
 
@@ -327,6 +517,7 @@
         leadText.value = text.slice(0, 2000);
         leadText.focus({ preventScroll: true });
       }
+      queueSave();
       setStatus(shotStatus, "texto extraído do print. revise antes de gerar.");
     } catch (error) {
       setStatus(shotStatus, "não foi possível ler o print. cole o texto manualmente.", true);
@@ -482,6 +673,14 @@
   if (shotClear) shotClear.addEventListener("click", () => clearShot());
   if (ocrButton) ocrButton.addEventListener("click", () => readShot());
 
+  [leadText, leadName, leadCompany, firstContext, tipsContext].forEach((node) => {
+    if (node) node.addEventListener("input", queueSave);
+  });
+
+  [replyService, goalSelect, firstService].forEach((node) => {
+    if (node) node.addEventListener("change", queueSave);
+  });
+
   if (replyGenerate) {
     replyGenerate.addEventListener("click", () => {
       const lead = normalize(leadText && leadText.value);
@@ -580,7 +779,10 @@
   });
 
   tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => setTab(tab.dataset.ideasTab));
+    tab.addEventListener("click", () => {
+      setTab(tab.dataset.ideasTab);
+      queueSave();
+    });
     tab.addEventListener("keydown", (event) => {
       const keys = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
       if (!keys.includes(event.key)) return;
@@ -598,6 +800,7 @@
       }
 
       setTab(tabs[next].dataset.ideasTab);
+      queueSave();
       tabs[next].focus({ preventScroll: true });
     });
   });
@@ -619,6 +822,7 @@
     }
     root.classList.add("is-open");
     setTab(activeTab);
+    void pullCloud();
     window.setTimeout(() => {
       if (isOpen() && closeButton) closeButton.focus({ preventScroll: true });
     }, 110);
@@ -655,9 +859,12 @@
 
   window.MetierIdeas = { open, close, isOpen };
 
+  const savedState = readSavedState();
+  if (savedState) applySavedState(savedState);
+
   try {
-    const saved = window.localStorage.getItem(TAB_STORAGE);
-    if (TABS.includes(saved)) activeTab = saved;
+    const savedTab = window.localStorage.getItem(TAB_STORAGE);
+    if (TABS.includes(savedTab)) activeTab = savedTab;
   } catch (error) {}
 
   setTab(activeTab);

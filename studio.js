@@ -227,6 +227,9 @@
   let closeTimer = 0;
   let closeToken = 0;
   let saveTimer = 0;
+  let cloudTimer = 0;
+  let cloudBusy = false;
+  let stateUpdatedAt = 0;
   let renderQueued = false;
   let noisePattern = null;
   let particles = makeParticles();
@@ -309,30 +312,132 @@
     });
   };
 
+  const studioPayload = () => ({
+    format: state.format,
+    model: state.model,
+    theme: state.theme,
+    service: state.service,
+    title: state.title,
+    desc: state.desc,
+    cta: state.cta,
+    handle: state.handle,
+    updatedAt: Date.now()
+  });
+
+  const writeLocalState = (payload) => {
+    try {
+      window.localStorage.setItem(STORAGE, JSON.stringify(payload));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const applySavedState = (saved) => {
+    if (!saved || typeof saved !== "object") return;
+
+    if (FORMATS[saved.format]) state.format = saved.format;
+    if (["servico", "capa", "cartaz"].includes(saved.model)) state.model = saved.model;
+    if (THEMES[saved.theme]) state.theme = saved.theme;
+    if (SERVICES.some((item) => item.id === saved.service)) state.service = saved.service;
+    ["title", "desc", "cta", "handle"].forEach((key) => {
+      if (typeof saved[key] === "string") {
+        state[key] = saved[key].slice(0, key === "desc" ? 240 : 80);
+      }
+    });
+
+    stateUpdatedAt = Number(saved.updatedAt) || 0;
+  };
+
+  const studioCloudKey = () => {
+    const email =
+      (window.MetierCloud && window.MetierCloud.email && window.MetierCloud.email()) ||
+      (window.MetierAuth &&
+        window.MetierAuth.session &&
+        window.MetierAuth.session() &&
+        window.MetierAuth.session().user &&
+        window.MetierAuth.session().user.email) ||
+      "";
+    return email ? `studio:${String(email).toLowerCase()}` : "";
+  };
+
+  const pushCloud = async (payload) => {
+    if (cloudBusy) return;
+    if (!window.MetierCloud || typeof window.MetierCloud.push !== "function") return;
+    if (typeof window.MetierCloud.enabled === "function" && !window.MetierCloud.enabled()) {
+      return;
+    }
+
+    const key = studioCloudKey();
+    if (!key) return;
+
+    cloudBusy = true;
+    try {
+      const result = await window.MetierCloud.push(key, payload);
+      if (result.ok) stateUpdatedAt = Number(payload.updatedAt) || stateUpdatedAt;
+    } catch (error) {
+      /* a cópia local continua válida */
+    } finally {
+      cloudBusy = false;
+    }
+  };
+
+  const queueCloud = (payload) => {
+    window.clearTimeout(cloudTimer);
+    cloudTimer = window.setTimeout(() => {
+      void pushCloud(payload);
+    }, 1200);
+  };
+
   const saveState = () => {
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {
-      try {
-        const payload = {
-          format: state.format,
-          model: state.model,
-          theme: state.theme,
-          service: state.service,
-          title: state.title,
-          desc: state.desc,
-          cta: state.cta,
-          handle: state.handle
-        };
-        window.localStorage.setItem(STORAGE, JSON.stringify(payload));
-      } catch (error) {
-        /* sem localStorage: segue funcionando na sessão */
-      }
+      const payload = studioPayload();
+      stateUpdatedAt = payload.updatedAt;
+      writeLocalState(payload);
+      queueCloud(payload);
     }, 260);
   };
 
   const queueSave = () => {
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(saveState, 320);
+  };
+
+  const pullCloud = async () => {
+    if (!window.MetierCloud || typeof window.MetierCloud.pull !== "function") return;
+    if (typeof window.MetierCloud.enabled === "function" && !window.MetierCloud.enabled()) {
+      return;
+    }
+
+    const key = studioCloudKey();
+    if (!key) return;
+
+    try {
+      const result = await window.MetierCloud.pull(key);
+      if (!result.ok) return;
+
+      if (!result.row) {
+        if (stateUpdatedAt) queueCloud(studioPayload());
+        return;
+      }
+
+      const remote = result.row.payload;
+      if (!remote || typeof remote !== "object") return;
+
+      const remoteAt = Number(remote.updatedAt) || 0;
+
+      if (remoteAt > stateUpdatedAt) {
+        applySavedState(remote);
+        writeLocalState(remote);
+        syncControls();
+        requestRender();
+      } else if (stateUpdatedAt > remoteAt) {
+        queueCloud(studioPayload());
+      }
+    } catch (error) {
+      /* sem nuvem: o estado local permanece */
+    }
   };
 
   const loadState = () => {
@@ -342,15 +447,7 @@
     } catch (error) {
       saved = null;
     }
-    if (!saved || typeof saved !== "object") return;
-
-    if (FORMATS[saved.format]) state.format = saved.format;
-    if (["servico", "capa", "cartaz"].includes(saved.model)) state.model = saved.model;
-    if (THEMES[saved.theme]) state.theme = saved.theme;
-    if (SERVICES.some((item) => item.id === saved.service)) state.service = saved.service;
-    ["title", "desc", "cta", "handle"].forEach((key) => {
-      if (typeof saved[key] === "string") state[key] = saved[key].slice(0, key === "desc" ? 240 : 80);
-    });
+    applySavedState(saved);
   };
 
   const syncControls = () => {
@@ -556,6 +653,7 @@
     }
     studio.classList.add("is-open");
     requestRender();
+    void pullCloud();
     window.setTimeout(() => {
       if (isOpen() && closeButton) closeButton.focus({ preventScroll: true });
     }, 100);
