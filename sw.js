@@ -3,7 +3,7 @@
    vindo da rede quando ela está disponível; o que já foi visitado fica
    guardado como reserva. */
 
-const VERSION = "metier-app-v8";
+const VERSION = "metier-app-v9";
 const CORE = [
   "./",
   "./index.html",

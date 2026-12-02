@@ -807,6 +807,50 @@ canvas {
   opacity: 0.6;
 }
 
+.header-install {
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--muted);
+}
+
+.header-install svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.header-install:hover,
+.header-install:focus-visible {
+  color: var(--accent-bright);
+}
+
+@media (max-width: 560px) {
+  .header-note {
+    display: none;
+  }
+
+  .header-install {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 350px) {
+  .header-install__label {
+    display: none;
+  }
+
+  .header-install {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+}
+
 .auth__avatar {
   display: inline-grid;
   place-items: center;
@@ -3059,6 +3103,45 @@ canvas {
   font-size: 14px;
 }
 
+.hero__install {
+  margin: 13px 0 0;
+}
+
+.hero__install-button {
+  padding: 8px 0 7px;
+  border: 0;
+  border-bottom: 1px solid rgba(166, 190, 212, 0.28);
+  background: none;
+  color: var(--faint);
+  font-family: var(--font);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.hero__install-button span {
+  display: inline-block;
+  transition: transform 0.2s var(--ease);
+}
+
+.hero__install-button:hover,
+.hero__install-button:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.hero__install-button:hover span,
+.hero__install-button:focus-visible span {
+  transform: translate(2px, -2px);
+}
+
+body.is-standalone .hero__install {
+  display: none;
+}
+
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
   .hero__fill {
     color: var(--ink);
@@ -3260,10 +3343,16 @@ canvas {
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
+  pointer-events: none;
   transition:
     opacity 0.35s var(--ease),
     transform 0.35s var(--ease),
     visibility 0s linear 0s;
+}
+
+.soundtrack__toggle,
+.soundtrack__panel.is-open {
+  pointer-events: auto;
 }
 
 .soundtrack.is-quiet {
@@ -6892,6 +6981,24 @@ body.is-member .lobby__window {
   color: var(--accent-bright);
 }
 
+@media (max-width: 520px) {
+  .studio__title-prefix {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .studio__install {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .studio__install span {
+    display: none;
+  }
+}
+
 [data-install-app][hidden],
 body.is-standalone [data-install-app] {
   display: none !important;
@@ -6928,8 +7035,13 @@ body.is-standalone [data-install-app] {
   position: relative;
   z-index: 1;
   width: min(420px, 100%);
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
   padding: 28px 28px 24px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   border: 1px solid rgba(166, 190, 212, 0.24);
   border-radius: 28px;
   background:
@@ -7002,13 +7114,50 @@ body.is-standalone [data-install-app] {
   line-height: 1.9;
 }
 
+.install__step-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -3px;
+  color: var(--accent-bright);
+}
+
+.install__step-icon svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .install__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-top: 24px;
   padding-top: 17px;
   border-top: 1px solid var(--line);
+}
+
+.install__status {
+  min-height: 12px;
+  margin: 10px 0 0;
+  color: var(--accent-bright);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.install__status:empty {
+  min-height: 0;
+  margin-top: 0;
 }
 
 .install__primary,
@@ -7072,16 +7221,6 @@ html.is-install-open body {
   .panel__install {
     width: 34px;
     height: 34px;
-  }
-
-  .studio__install {
-    width: 28px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .studio__install span {
-    display: none;
   }
 
   .studio__size {

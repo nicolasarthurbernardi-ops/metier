@@ -1,6 +1,7 @@
 /* metier — instalação como aplicativo
    No Android/Chrome usa o convite nativo. No iPhone/iPad mostra o caminho
-   do Safari: compartilhar → adicionar à tela de início. */
+   do Safari: compartilhar → adicionar à tela de início. Em navegador
+   interno (Instagram, WhatsApp etc.) oferece copiar o endereço. */
 
 (function () {
   "use strict";
@@ -10,7 +11,10 @@
   const copyNode = document.getElementById("installCopy");
   const stepsNode = document.getElementById("installSteps");
   const actionButton = document.getElementById("installAction");
+  const copyButton = document.getElementById("installCopyLink");
   const dismissButton = document.getElementById("installDismiss");
+  const statusNode = document.getElementById("installStatus");
+  const platformNode = document.getElementById("installPlatform");
   const scrim = document.getElementById("installScrim");
   const installButtons = Array.from(document.querySelectorAll("[data-install-app]"));
 
@@ -19,10 +23,13 @@
     /iPad|iPhone|iPod/i.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
-  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|Chrome|Chromium/i.test(ua);
+  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Chromium/i.test(ua);
+  const isInApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|Bytedance|LinkedIn|Twitter|WhatsApp|Line|Snapchat|Pinterest/i.test(ua);
   const standaloneQuery = window.matchMedia("(display-mode: standalone)");
   let deferredPrompt = null;
   let sheetOpen = false;
+  let lastTrigger = null;
+  let statusTimer = 0;
 
   const isStandalone = () =>
     standaloneQuery.matches || window.navigator.standalone === true;
@@ -37,36 +44,115 @@
     if (installed && sheetOpen) closeSheet();
   };
 
+  const ICONS = {
+    share:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M7 10H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>',
+    plus:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>',
+    menu:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/></svg>',
+    install:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M5 17v2h14v-2"/></svg>'
+  };
+
   const setSteps = (list) => {
     if (!stepsNode) return;
     stepsNode.replaceChildren();
-    list.forEach((text) => {
+    list.forEach((step) => {
       const item = document.createElement("li");
-      item.textContent = text;
+      const text = typeof step === "string" ? step : step.text;
+      const icon = typeof step === "string" ? null : step.icon;
+      if (icon && ICONS[icon]) {
+        const iconNode = document.createElement("span");
+        iconNode.className = "install__step-icon";
+        iconNode.innerHTML = ICONS[icon];
+        item.append(iconNode);
+      }
+      item.append(document.createTextNode(text));
       stepsNode.append(item);
     });
   };
 
-  const openSheet = () => {
-    if (!sheet || isStandalone()) return;
+  const showStatus = (text) => {
+    if (!statusNode) return;
+    window.clearTimeout(statusTimer);
+    statusNode.textContent = text;
+    statusTimer = window.setTimeout(() => {
+      statusNode.textContent = "";
+    }, 2800);
+  };
 
-    if (isIOS) {
+  const setPlatform = () => {
+    if (!platformNode) return;
+    platformNode.textContent = isInApp
+      ? "navegador de app · copie o endereço"
+      : isIOS
+        ? isSafari
+          ? "iphone · ipad · safari"
+          : "iphone · ipad · abra no safari"
+        : isAndroid
+          ? "android · chrome"
+          : "computador · chrome ou edge";
+  };
+
+  const copyAddress = () => {
+    const url = window.location.href.split("#")[0];
+    const fallback = () => {
+      const input = document.createElement("textarea");
+      input.value = url;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.top = "-1000px";
+      input.style.opacity = "0";
+      document.body.append(input);
+      input.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (error) {}
+      input.remove();
+      showStatus(copied ? "link copiado" : "copie o endereço da barra");
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(() => showStatus("link copiado")).catch(fallback);
+    } else {
+      fallback();
+    }
+  };
+
+  const openSheet = (trigger) => {
+    if (!sheet || isStandalone()) return;
+    lastTrigger = trigger || document.activeElement;
+    if (statusNode) statusNode.textContent = "";
+
+    if (isInApp) {
+      if (copyNode) {
+        copyNode.textContent =
+          "Este navegador não instala apps. Copie o endereço e abra no Safari ou no Chrome.";
+      }
+      setSteps([
+        "Toque em “copiar endereço” abaixo.",
+        "Abra o link no Safari (iPhone) ou no Chrome (Android).",
+        "No navegador, use Compartilhar → Adicionar à Tela de Início ou o menu → Instalar aplicativo."
+      ]);
+    } else if (isIOS) {
       if (copyNode) {
         copyNode.textContent = isSafari
-          ? "O app fica na tela de início, abre em tela cheia e mantém sua sessão."
-          : "No iPhone e no iPad, a instalação acontece pelo Safari.";
+          ? "O app abre em tela cheia e guarda a sua sessão. Se ainda não entrou, faça o login antes de adicionar."
+          : "No iPhone e no iPad, a instalação acontece pelo Safari. Entre com o Google por lá antes de adicionar.";
       }
       setSteps(
         isSafari
           ? [
-              "Toque no botão Compartilhar, na barra do Safari.",
-              "Escolha “Adicionar à Tela de Início”.",
+              { icon: "share", text: "Toque em Compartilhar, na barra do Safari." },
+              { icon: "plus", text: "Escolha “Adicionar à Tela de Início”." },
               "Toque em “Adicionar”. O metier aparece como app."
             ]
           : [
-              "Abra este endereço no Safari.",
-              "Toque em Compartilhar e depois em “Adicionar à Tela de Início”.",
-              "Confirme em “Adicionar”."
+              "Copie o endereço e abra no Safari.",
+              { icon: "share", text: "Toque em Compartilhar." },
+              { icon: "plus", text: "Escolha “Adicionar à Tela de Início” e confirme." }
             ]
       );
     } else if (deferredPrompt) {
@@ -74,7 +160,7 @@
         copyNode.textContent = "O metier vira um app independente, com ícone próprio e tela cheia.";
       }
       setSteps([
-        "Toque em “instalar agora”.",
+        "Escolha “instalar agora”.",
         "Confirme a instalação na janela do navegador.",
         "Abra o metier pelo ícone, como qualquer outro app."
       ]);
@@ -83,8 +169,8 @@
         copyNode.textContent = "O app abre em tela cheia, com ícone próprio na tela inicial.";
       }
       setSteps([
-        "Abra o menu do navegador (⋮).",
-        "Escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.",
+        { icon: "menu", text: "Abra o menu do navegador (⋮)." },
+        { icon: "install", text: "Escolha “Instalar aplicativo” ou “Adicionar à tela inicial”." },
         "Confirme a instalação."
       ]);
     } else {
@@ -92,14 +178,20 @@
         copyNode.textContent = "No computador, o metier abre como uma janela independente.";
       }
       setSteps([
-        "Clique no ícone de instalação na barra de endereço do Chrome ou Edge.",
+        { icon: "install", text: "Clique no ícone de instalação na barra de endereço do Chrome ou Edge." },
         "Ou abra o menu do navegador e escolha “Instalar metier”.",
         "Confirme a instalação."
       ]);
     }
 
-    if (actionButton) actionButton.hidden = !deferredPrompt;
-    if (dismissButton) dismissButton.textContent = isIOS ? "entendi" : "agora não";
+    setPlatform();
+    if (copyButton) {
+      const needsCopy = isInApp || (isIOS && !isSafari);
+      copyButton.hidden = isIOS && isSafari && !isInApp;
+      copyButton.textContent = needsCopy ? "copiar endereço" : "copiar link";
+    }
+    if (actionButton) actionButton.hidden = !deferredPrompt || isIOS || isInApp;
+    if (dismissButton) dismissButton.textContent = isIOS || isInApp ? "entendi" : "agora não";
     sheet.hidden = false;
     void sheet.offsetWidth;
     sheet.classList.add("is-open");
@@ -116,22 +208,29 @@
     sheet.classList.remove("is-open");
     root.classList.remove("is-install-open");
     window.setTimeout(() => {
-      if (!sheetOpen) sheet.hidden = true;
+      if (!sheetOpen) {
+        sheet.hidden = true;
+        if (lastTrigger && typeof lastTrigger.focus === "function") {
+          lastTrigger.focus({ preventScroll: true });
+        }
+      }
     }, 280);
   };
 
   installButtons.forEach((button) => {
+    button.setAttribute("aria-haspopup", "dialog");
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      openSheet();
+      openSheet(button);
     });
   });
 
   if (dismissButton) dismissButton.addEventListener("click", closeSheet);
+  if (copyButton) copyButton.addEventListener("click", copyAddress);
   if (scrim) scrim.addEventListener("click", closeSheet);
   if (actionButton) {
     actionButton.addEventListener("click", () => {
-      if (!deferredPrompt) return;
+      if (!deferredPrompt || isIOS || isInApp) return;
       deferredPrompt.prompt();
       deferredPrompt.userChoice
         .then((choice) => {
@@ -144,9 +243,25 @@
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && sheetOpen) {
+    if (!sheetOpen) return;
+    if (event.key === "Escape") {
       event.preventDefault();
       closeSheet();
+      return;
+    }
+    if (event.key !== "Tab" || !sheet) return;
+    const focusable = Array.from(
+      sheet.querySelectorAll("button:not([hidden]):not([disabled]), [href]")
+    ).filter((node) => node.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
@@ -155,7 +270,7 @@
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    if (actionButton && sheetOpen) actionButton.hidden = false;
+    if (actionButton && sheetOpen && !isIOS && !isInApp) actionButton.hidden = false;
   });
 
   window.addEventListener("appinstalled", () => {
@@ -223,7 +338,7 @@
     updateNotice = node;
     window.setTimeout(() => {
       if (updateNotice === node) removeUpdateNotice();
-    }, 18000);
+    }, 30000);
   };
 
   const checkForUpdate = () => {

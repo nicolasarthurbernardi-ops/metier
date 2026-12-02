@@ -36,7 +36,7 @@
   <link rel="dns-prefetch" href="//widget.sndcdn.com" />
   <link rel="dns-prefetch" href="//i1.sndcdn.com" />
   <link rel="dns-prefetch" href="//dwt.soundcloud.com" />
-  <link rel="stylesheet" href="styles.css?v=metier39" />
+  <link rel="stylesheet" href="styles.css?v=metier40" />
   <script src="members.js?v=metier3"></script>
   <script>
     (function () {
@@ -79,6 +79,12 @@
 
         <nav class="site-header__right" aria-label="House">
           <span class="header-note">private house</span>
+          <button class="auth__button header-install" type="button" data-install-app aria-label="instalar metier como aplicativo" aria-haspopup="dialog" title="instalar app">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 3v11m0 0 4.2-4.2M12 14 7.8 9.8M5 17.5v1.7A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.8-1.8v-1.7" />
+            </svg>
+            <span class="header-install__label">instalar</span>
+          </button>
           <div class="auth" id="auth">
             <button class="auth__button" id="authButton" type="button">
               <span class="auth__avatar" id="authAvatar" hidden aria-hidden="true"></span>
@@ -127,6 +133,11 @@
             <p class="hero__tagline">
               A private house.
               <span>By invitation only.</span>
+            </p>
+            <p class="hero__install">
+              <button class="hero__install-button" type="button" data-install-app aria-haspopup="dialog">
+                instalar o app <span aria-hidden="true">↗</span>
+              </button>
             </p>
           </div>
         </div>
@@ -365,7 +376,7 @@
       <header class="studio__head">
         <div class="studio__heading">
           <span class="studio__pulse" aria-hidden="true"></span>
-          <h2 class="studio__title" id="lobbyTitle">metier · lobby</h2>
+          <h2 class="studio__title" id="lobbyTitle"><span class="studio__title-prefix">metier · </span>lobby</h2>
         </div>
         <div class="studio__actions">
           <button class="studio__install" type="button" data-install-app aria-label="instalar metier como aplicativo">
@@ -1082,7 +1093,7 @@
     <div class="install__card" role="dialog" aria-modal="true" aria-labelledby="installTitle">
       <p class="install__eyebrow">metier · aplicativo</p>
       <h2 class="install__title" id="installTitle">leve a casa com você.</h2>
-      <p class="install__copy" id="installCopy">O metier abre em tela cheia, com ícone próprio e a sua sessão guardada.</p>
+      <p class="install__copy" id="installCopy">O metier abre em tela cheia, com ícone próprio e a sua sessão guardada. Se ainda não entrou, faça o login antes de instalar.</p>
       <ol class="install__steps" id="installSteps">
         <li>Toque em Compartilhar.</li>
         <li>Escolha “Adicionar à Tela de Início”.</li>
@@ -1090,9 +1101,11 @@
       </ol>
       <div class="install__actions">
         <button class="install__primary" id="installAction" type="button" hidden>instalar agora</button>
+        <button class="install__ghost" id="installCopyLink" type="button">copiar link</button>
         <button class="install__ghost" id="installDismiss" type="button">agora não</button>
       </div>
-      <p class="install__note">iphone · ipad · android · computador</p>
+      <p class="install__status" id="installStatus" role="status" aria-live="polite"></p>
+      <p class="install__note" id="installPlatform">iphone · ipad · android · computador</p>
     </div>
   </div>
 
@@ -1111,7 +1124,7 @@
   <script src="estimate.js?v=metier3"></script>
   <script src="clients.js?v=metier4"></script>
   <script src="ideas.js?v=metier4"></script>
-  <script src="pwa.js?v=metier4"></script>
+  <script src="pwa.js?v=metier5"></script>
   <script src="lobby.js?v=metier4"></script>
   <script src="roles.js?v=metier13"></script>
   <script src="auth.js?v=metier8" defer></script>
