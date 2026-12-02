@@ -825,7 +825,13 @@
     },
     lobbyClosed(options) {
       clearLobbyTab();
-      if (context && context.role) setTab(activeTab);
+      if (context && context.role) {
+        setTab(activeTab);
+        // Fechar o lobby pelo usuário abre o painel de verdade (setar/membros)
+        // em vez de deixar só o rail sem conteúdo. Fechamentos programáticos
+        // (silent) continuam sem abrir a gaveta.
+        if (options && options.focus) openTray();
+      }
       if (options && options.focus && lobbyTab) {
         lobbyTab.focus({ preventScroll: true });
       }
