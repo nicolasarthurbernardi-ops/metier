@@ -217,11 +217,29 @@
     }, 280);
   };
 
+  const requestInstall = (trigger) => {
+    if (!deferredPrompt || isIOS || isInApp) {
+      openSheet(trigger);
+      return;
+    }
+    const promptEvent = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      promptEvent.prompt();
+      promptEvent.userChoice
+        .then((choice) => {
+          if (choice && choice.outcome === "accepted") applyState();
+        })
+        .catch(() => {});
+    } catch (error) {
+      openSheet(trigger);
+    }
+  };
+
   installButtons.forEach((button) => {
-    button.setAttribute("aria-haspopup", "dialog");
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      openSheet(button);
+      requestInstall(button);
     });
   });
 
@@ -403,6 +421,8 @@
   window.MetierInstall = {
     open: openSheet,
     close: closeSheet,
+    install: requestInstall,
+    hasPrompt: () => !!deferredPrompt,
     isStandalone,
     isIOS,
     isAndroid,
