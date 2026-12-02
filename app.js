@@ -65,10 +65,6 @@
     const video = $("#heroVideo");
     if (!fill || !video || reducedMotion) return;
 
-    // No celular, o wordmark usa o quadro do filme como imagem (poster),
-    // sem baixar/rodar o vídeo inteiro. O desktop continua com o filme.
-    if (window.matchMedia && window.matchMedia("(max-width: 820px)").matches) return;
-
     const masksSupported = window.CSS && CSS.supports && (
       CSS.supports("mask-image", 'url("assets/hero-word-mask-wide.png")') ||
       CSS.supports("-webkit-mask-image", 'url("assets/hero-word-mask-wide.png")')
@@ -100,29 +96,43 @@
       play();
     };
 
-    Promise.all([
-      "assets/hero-word-mask-wide.png",
-      "assets/hero-word-mask-narrow.png"
-    ].map((src) => new Promise((resolve) => {
-      const image = new Image();
-      image.onload = () => resolve(true);
-      image.onerror = () => resolve(false);
-      image.src = src;
-    }))).then((results) => {
-      masksReady = results.every(Boolean);
-      show();
+    // No iPhone em modo de baixo consumo o autoplay pode ser bloqueado.
+    // O primeiro toque na tela libera o filme, mesmo sem sair do hero.
+    ["pointerdown", "touchstart"].forEach((type) => {
+      window.addEventListener(type, play, { passive: true });
     });
+
+    const maskImage = new Image();
+    maskImage.onload = () => {
+      masksReady = true;
+      show();
+    };
+    maskImage.onerror = () => {
+      masksReady = false;
+    };
+    maskImage.src = "assets/hero-word-mask-wide.png";
+
+    // A fonte é só uma espera curta: se o carregamento falhar ou demorar,
+    // o vídeo aparece mesmo assim, em vez de deixar o wordmark vazio.
+    const fontFallback = window.setTimeout(() => {
+      fontsReady = true;
+      show();
+    }, 1500);
 
     if (document.fonts && document.fonts.load) {
       document.fonts.load("900 1em Archivo")
-        .then((faces) => {
-          fontsReady = faces.length > 0;
+        .then(() => {
+          window.clearTimeout(fontFallback);
+          fontsReady = true;
           show();
         })
         .catch(() => {
-          fontsReady = false;
+          window.clearTimeout(fontFallback);
+          fontsReady = true;
+          show();
         });
     } else {
+      window.clearTimeout(fontFallback);
       fontsReady = true;
     }
 

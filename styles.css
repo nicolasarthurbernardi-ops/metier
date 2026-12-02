@@ -3627,19 +3627,15 @@ canvas {
   }
 
   .hero__name {
-    width: calc(100% - 24px);
+    width: calc(100% - 16px);
     font-size: clamp(3.5rem, 30vw, 12rem);
-    letter-spacing: -0.085em;
+    letter-spacing: -0.07em;
     line-height: 0.82;
     white-space: nowrap;
   }
 
   .hero__line {
     display: inline;
-  }
-
-  .hero__video {
-    display: none;
   }
 
   .hero__video-media {
