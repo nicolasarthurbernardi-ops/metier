@@ -7274,3 +7274,29 @@ html.is-install-open body {
     transition: none;
   }
 }
+
+/* ——— entrada: uma tela só, sem rolagem ————————————————— */
+/* Enquanto ninguém entrou, o site é apenas a tela de acesso: cabe na
+   viewport, sem footer, sem link de pular e sem rolagem para cima ou
+   para baixo. Depois do login, body.is-member libera o painel. */
+body:not(.is-member) {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body:not(.is-member) .hero,
+body:not(.is-member) .hero__stage {
+  height: 100vh;
+  height: 100dvh;
+}
+
+body:not(.is-member) .hero__stage {
+  min-height: 0;
+}
+
+body:not(.is-member) .site-footer,
+body:not(.is-member) .skip-link {
+  display: none !important;
+}
