@@ -21,6 +21,15 @@
   const descInput = document.getElementById("studioDesc");
   const ctaInput = document.getElementById("studioCta");
   const handleInput = document.getElementById("studioHandle");
+  const backgroundSelect = document.getElementById("studioBackground");
+  const fontSelect = document.getElementById("studioFont");
+  const impactSelect = document.getElementById("studioImpact");
+  const accentInput = document.getElementById("studioAccent");
+  const accentAuto = document.getElementById("studioAccentAuto");
+  const aiButton = document.getElementById("studioAi");
+  const aiStatus = document.getElementById("studioAiStatus");
+  const suggestionsBox = document.getElementById("studioSuggestions");
+  const surpriseButton = document.getElementById("studioSurprise");
   const logoInput = document.getElementById("studioLogoInput");
   const logoName = document.getElementById("studioLogoName");
   const logoClear = document.getElementById("studioLogoClear");
@@ -52,6 +61,141 @@
     "video/webm;codecs=vp8",
     "video/webm"
   ];
+
+  const AI_ENDPOINT = "https://text.pollinations.ai/openai";
+  const AI_MODEL = "openai-fast";
+  const AI_SYSTEM = [
+    "Você é diretor de criação e copywriter da metier, um estúdio de presença digital.",
+    "Escreva manchetes curtas em português do Brasil para posts de Instagram.",
+    "Cada manchete deve ter no máximo 7 palavras, tom confiante, elegante e direto.",
+    "Use tensão, contraste, pergunta ou promessa concreta para prender a atenção.",
+    "Não use emojis, hashtags, numeração, aspas, asteriscos, markdown ou ponto final.",
+    "Não invente preços, prazos, resultados, clientes ou promessas absolutas.",
+    "Entregue exatamente 5 manchetes, uma por linha, sem repetir ideia."
+  ].join(" ");
+
+  const FONTS = {
+    archivo: {
+      label: "archivo",
+      display: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+    },
+    editorial: {
+      label: "editorial",
+      display: '"Playfair Display", Georgia, "Times New Roman", serif',
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+    },
+    impacto: {
+      label: "impacto",
+      display: '"Bebas Neue", Impact, "Arial Narrow", sans-serif',
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+    },
+    mono: {
+      label: "mono",
+      display: '"Space Mono", "Courier New", monospace',
+      body: '"Space Mono", "Courier New", monospace'
+    }
+  };
+
+  const BACKGROUNDS = {
+    auto: "automático",
+    grid: "grade",
+    aurora: "aurora",
+    halo: "halo",
+    waves: "ondas",
+    blocks: "blocos",
+    paper: "papel",
+    clean: "limpo"
+  };
+
+  const IMPACTS = {
+    sutil: { label: "sutil", titleScale: 0.86, weight: 700, bar: 0, glow: 0.55 },
+    equilibrado: { label: "equilibrado", titleScale: 1, weight: 700, bar: 3, glow: 1 },
+    forte: { label: "forte", titleScale: 1.16, weight: 800, bar: 7, glow: 1.5 }
+  };
+
+  const LOCAL_HEADLINES = {
+    sites: [
+      "Seu site precisa vender.",
+      "Presença que fecha negócio.",
+      "A primeira impressão agora é digital.",
+      "Um site à altura da sua marca.",
+      "Menos vitrine. Mais resultado.",
+      "O cliente procura. Seu site responde.",
+      "Sua marca merece mais que um template.",
+      "Clareza para vender melhor."
+    ],
+    landing: [
+      "Uma página. Um objetivo.",
+      "Tráfego sem conversão é custo.",
+      "Transforme visita em conversa.",
+      "Cada seção com uma missão.",
+      "Menos distração. Mais decisão.",
+      "A página que conduz o próximo passo.",
+      "Seu anúncio merece uma boa chegada.",
+      "Clique, leia, chame."
+    ],
+    video: [
+      "Seu primeiro segundo decide.",
+      "Vídeo que segura o dedo.",
+      "Corta o excesso. Mantém a atenção.",
+      "A marca aparece. A história fica.",
+      "Som, ritmo e intenção.",
+      "Um vídeo não precisa ser longo.",
+      "O feed passa. O vídeo prende.",
+      "Movimento com propósito."
+    ],
+    design: [
+      "Design que para o scroll.",
+      "Antes de ler, o olho sente.",
+      "Uma arte não pode ser invisível.",
+      "Hierarquia para chamar atenção.",
+      "Cor, forma e intenção.",
+      "O detalhe que muda a leitura.",
+      "Sua marca vista de outro jeito.",
+      "Estética que trabalha por você."
+    ],
+    identidade: [
+      "Sua marca lembrada.",
+      "Uma marca não se improvisa.",
+      "Antes do logo, a ideia.",
+      "Reconhecimento em cada detalhe.",
+      "A identidade que sustenta o negócio.",
+      "Sua marca tem uma assinatura?",
+      "Consistência também é estratégia.",
+      "Do símbolo ao sistema."
+    ],
+    lojas: [
+      "Sua loja aberta 24h.",
+      "Vender online sem complicação.",
+      "O produto certo no lugar certo.",
+      "Uma vitrine que não fecha.",
+      "Do carrinho ao reencontro.",
+      "Sua loja precisa parecer confiável.",
+      "Compra simples. Marca forte.",
+      "Mais pedidos. Menos atrito."
+    ],
+    precos: [
+      "Orçamento claro. Sem surpresa.",
+      "O preço certo para o projeto certo.",
+      "Escopo definido. Conversa limpa.",
+      "Quanto custa sair do improviso?",
+      "Investimento sob medida.",
+      "Sem pacote genérico.",
+      "Primeiro o objetivo. Depois o valor.",
+      "Transparência também é design."
+    ],
+    custom: [
+      "Sua ideia merece forma.",
+      "O que sua marca ainda não disse?",
+      "Criatividade com direção.",
+      "Do briefing ao inesperado.",
+      "Um projeto com a sua assinatura.",
+      "O próximo passo pode ser outro.",
+      "Menos óbvio. Mais seu.",
+      "Tudo começa com uma pergunta."
+    ]
+  };
 
   const FORMATS = {
     feed: {
@@ -176,7 +320,9 @@
       pillFill: "#f1f4f6",
       pillText: "#07090b",
       grid: "rgba(255, 255, 255, 0.032)",
-      shadow: "rgba(0, 0, 0, 0.55)"
+      shadow: "rgba(0, 0, 0, 0.55)",
+      stops: ["#050506", "#080b0e", "#040506"],
+      light: false
     },
     prata: {
       bg: "#e7e8ea",
@@ -191,7 +337,9 @@
       pillFill: "#0a0b0c",
       pillText: "#f6f7f8",
       grid: "rgba(8, 9, 11, 0.05)",
-      shadow: "rgba(20, 24, 28, 0.16)"
+      shadow: "rgba(20, 24, 28, 0.16)",
+      stops: ["#f4f4f5", "#e1e3e6", "#f0f0f1"],
+      light: true
     },
     gelo: {
       bg: "#04070a",
@@ -206,7 +354,111 @@
       pillFill: "#dfeaf3",
       pillText: "#060a0e",
       grid: "rgba(166, 190, 212, 0.045)",
-      shadow: "rgba(0, 0, 0, 0.55)"
+      shadow: "rgba(0, 0, 0, 0.55)",
+      stops: ["#03060a", "#07111a", "#04070a"],
+      light: false
+    },
+    areia: {
+      bg: "#efe7da",
+      ink: "#17120d",
+      soft: "rgba(23, 18, 13, 0.7)",
+      faint: "rgba(23, 18, 13, 0.38)",
+      line: "rgba(23, 18, 13, 0.2)",
+      lineSoft: "rgba(23, 18, 13, 0.08)",
+      accent: "#8c5a2b",
+      glow: "rgba(255, 244, 218, 0.8)",
+      card: "rgba(255, 255, 255, 0.42)",
+      pillFill: "#17120d",
+      pillText: "#f8f1e6",
+      grid: "rgba(23, 18, 13, 0.05)",
+      shadow: "rgba(60, 40, 20, 0.18)",
+      stops: ["#f5efe4", "#e7dccb", "#f1e9dc"],
+      light: true
+    },
+    vinho: {
+      bg: "#1a0709",
+      ink: "#f6eeea",
+      soft: "rgba(246, 238, 234, 0.68)",
+      faint: "rgba(246, 238, 234, 0.34)",
+      line: "rgba(230, 190, 180, 0.2)",
+      lineSoft: "rgba(230, 190, 180, 0.08)",
+      accent: "#d9a06f",
+      glow: "rgba(170, 60, 65, 0.28)",
+      card: "rgba(255, 255, 255, 0.045)",
+      pillFill: "#f3e6d6",
+      pillText: "#1a0709",
+      grid: "rgba(255, 200, 190, 0.035)",
+      shadow: "rgba(0, 0, 0, 0.55)",
+      stops: ["#23090c", "#120406", "#1d0709"],
+      light: false
+    },
+    floresta: {
+      bg: "#04100c",
+      ink: "#eef6f0",
+      soft: "rgba(238, 246, 240, 0.66)",
+      faint: "rgba(238, 246, 240, 0.32)",
+      line: "rgba(170, 210, 180, 0.2)",
+      lineSoft: "rgba(170, 210, 180, 0.08)",
+      accent: "#a9d0b1",
+      glow: "rgba(70, 160, 110, 0.24)",
+      card: "rgba(255, 255, 255, 0.04)",
+      pillFill: "#e7f3e9",
+      pillText: "#04100c",
+      grid: "rgba(170, 210, 180, 0.04)",
+      shadow: "rgba(0, 0, 0, 0.55)",
+      stops: ["#061710", "#030d09", "#05130e"],
+      light: false
+    },
+    cobalto: {
+      bg: "#040a18",
+      ink: "#eef4ff",
+      soft: "rgba(238, 244, 255, 0.66)",
+      faint: "rgba(238, 244, 255, 0.32)",
+      line: "rgba(150, 190, 255, 0.2)",
+      lineSoft: "rgba(150, 190, 255, 0.08)",
+      accent: "#8bb7ff",
+      glow: "rgba(70, 130, 255, 0.28)",
+      card: "rgba(255, 255, 255, 0.045)",
+      pillFill: "#eaf1ff",
+      pillText: "#040a18",
+      grid: "rgba(150, 190, 255, 0.04)",
+      shadow: "rgba(0, 0, 0, 0.55)",
+      stops: ["#071329", "#030815", "#050b1b"],
+      light: false
+    },
+    solar: {
+      bg: "#f2c445",
+      ink: "#171005",
+      soft: "rgba(23, 16, 5, 0.72)",
+      faint: "rgba(23, 16, 5, 0.38)",
+      line: "rgba(23, 16, 5, 0.2)",
+      lineSoft: "rgba(23, 16, 5, 0.08)",
+      accent: "#7a2d00",
+      glow: "rgba(255, 245, 190, 0.74)",
+      card: "rgba(255, 255, 255, 0.34)",
+      pillFill: "#171005",
+      pillText: "#ffdf77",
+      grid: "rgba(23, 16, 5, 0.06)",
+      shadow: "rgba(90, 60, 10, 0.2)",
+      stops: ["#f7d765", "#efbf37", "#f5cd50"],
+      light: true
+    },
+    grafite: {
+      bg: "#2a2c2e",
+      ink: "#f3f4f5",
+      soft: "rgba(243, 244, 245, 0.68)",
+      faint: "rgba(243, 244, 245, 0.34)",
+      line: "rgba(255, 255, 255, 0.18)",
+      lineSoft: "rgba(255, 255, 255, 0.08)",
+      accent: "#d6d9dc",
+      glow: "rgba(255, 255, 255, 0.14)",
+      card: "rgba(255, 255, 255, 0.05)",
+      pillFill: "#f2f3f4",
+      pillText: "#202224",
+      grid: "rgba(255, 255, 255, 0.04)",
+      shadow: "rgba(0, 0, 0, 0.3)",
+      stops: ["#34373a", "#232527", "#2d3032"],
+      light: false
     }
   };
 
@@ -214,6 +466,10 @@
     format: "feed",
     model: "servico",
     theme: "noir",
+    font: "archivo",
+    background: "auto",
+    impact: "equilibrado",
+    accent: "",
     service: "sites",
     title: "Sites que vendem.",
     desc: "Criação de sites modernos, profissionais e personalizados para empresas, marcas e projetos.",
@@ -233,6 +489,9 @@
   let cloudBusy = false;
   let stateUpdatedAt = 0;
   let renderQueued = false;
+  let aiBusy = false;
+  let aiCooldownUntil = 0;
+  let aiToken = 0;
   let noisePattern = null;
   let particles = makeParticles();
   let W = 1080;
@@ -250,6 +509,12 @@
     if (!statusNode) return;
     statusNode.textContent = message || "";
     statusNode.classList.toggle("is-error", Boolean(isError));
+  };
+
+  const setAiStatus = (message, isError) => {
+    if (!aiStatus) return;
+    aiStatus.textContent = message || "";
+    aiStatus.classList.toggle("is-error", Boolean(isError));
   };
 
   const setProgress = (value) => {
@@ -405,6 +670,10 @@
     format: state.format,
     model: state.model,
     theme: state.theme,
+    font: state.font,
+    background: state.background,
+    impact: state.impact,
+    accent: state.accent,
     service: state.service,
     title: state.title,
     desc: state.desc,
@@ -426,8 +695,14 @@
     if (!saved || typeof saved !== "object") return;
 
     if (FORMATS[saved.format]) state.format = saved.format;
-    if (["servico", "capa", "cartaz"].includes(saved.model)) state.model = saved.model;
+    if (["servico", "capa", "cartaz", "frase"].includes(saved.model)) state.model = saved.model;
     if (THEMES[saved.theme]) state.theme = saved.theme;
+    if (FONTS[saved.font]) state.font = saved.font;
+    if (BACKGROUNDS[saved.background]) state.background = saved.background;
+    if (IMPACTS[saved.impact]) state.impact = saved.impact;
+    if (typeof saved.accent === "string" && /^#[0-9a-f]{6}$/i.test(saved.accent)) {
+      state.accent = saved.accent;
+    }
     if (SERVICES.some((item) => item.id === saved.service)) state.service = saved.service;
     ["title", "desc", "cta", "handle"].forEach((key) => {
       if (typeof saved[key] === "string") {
@@ -545,6 +820,12 @@
     if (descInput) descInput.value = state.desc;
     if (ctaInput) ctaInput.value = state.cta;
     if (handleInput) handleInput.value = state.handle;
+    if (backgroundSelect) backgroundSelect.value = state.background;
+    if (fontSelect) fontSelect.value = state.font;
+    if (impactSelect) impactSelect.value = state.impact;
+    if (accentInput) {
+      accentInput.value = state.accent || (THEMES[state.theme] || THEMES.noir).accent;
+    }
 
     formatButtons.forEach((button) => {
       const active = button.dataset.studioFormat === state.format;
@@ -593,7 +874,7 @@
   };
 
   const setModel = (value) => {
-    if (!["servico", "capa", "cartaz"].includes(value) || state.model === value) return;
+    if (!["servico", "capa", "cartaz", "frase"].includes(value) || state.model === value) return;
     state.model = value;
     syncControls();
     setStatus(DEFAULT_STATUS);
@@ -610,7 +891,232 @@
     saveState();
   };
 
+  const setBackground = (value) => {
+    if (!BACKGROUNDS[value] || state.background === value) return;
+    state.background = value;
+    syncControls();
+    setStatus(DEFAULT_STATUS);
+    render(0, false);
+    saveState();
+  };
+
+  const setFontStyle = (value) => {
+    if (!FONTS[value] || state.font === value) return;
+    state.font = value;
+    syncControls();
+    setStatus(DEFAULT_STATUS);
+    render(0, false);
+    saveState();
+  };
+
+  const setImpact = (value) => {
+    if (!IMPACTS[value] || state.impact === value) return;
+    state.impact = value;
+    syncControls();
+    setStatus(DEFAULT_STATUS);
+    render(0, false);
+    saveState();
+  };
+
+  const setAccent = (value) => {
+    const next = /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : "";
+    if (state.accent === next) return;
+    state.accent = next;
+    syncControls();
+    setStatus(DEFAULT_STATUS);
+    render(0, false);
+    saveState();
+  };
+
+  const shuffle = (list) => {
+    const copy = list.slice();
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [copy[index], copy[other]] = [copy[other], copy[index]];
+    }
+    return copy;
+  };
+
+  const localHeadlines = () => {
+    const pool = LOCAL_HEADLINES[state.service] || LOCAL_HEADLINES.custom;
+    const current = String(state.title || "").trim().toLowerCase();
+    const fresh = pool.filter((line) => line.trim().toLowerCase() !== current);
+    return shuffle(fresh.length >= 5 ? fresh : pool).slice(0, 5);
+  };
+
+  const cleanHeadline = (value) =>
+    String(value || "")
+      .replace(/^\s*(?:[-*•–—]|\d+[.)])\s*/, "")
+      .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const parseHeadlines = (text) => {
+    const seen = new Set();
+    const items = [];
+    String(text || "")
+      .split(/\r?\n/)
+      .forEach((raw) => {
+        const line = cleanHeadline(raw);
+        if (line.length < 8 || line.length > 80) return;
+        if (/^(manchete|t[íi]tulo|op[çc][ãa]o)\s*[:\-]/i.test(line)) return;
+        if (/[#*_`]/.test(line)) return;
+        const key = line.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        items.push(line);
+      });
+    return items.slice(0, 5);
+  };
+
+  const applyHeadline = (line, button) => {
+    state.title = line;
+    if (titleInput) titleInput.value = line;
+    if (suggestionsBox) {
+      Array.from(suggestionsBox.children).forEach((node) => {
+        node.classList.toggle("is-active", node === button);
+      });
+    }
+    setStatus(DEFAULT_STATUS);
+    render(0, false);
+    saveState();
+  };
+
+  const showSuggestions = (lines) => {
+    if (!suggestionsBox) return;
+    suggestionsBox.textContent = "";
+    lines.forEach((line) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "studio__suggestion";
+      button.textContent = line;
+      button.addEventListener("click", () => applyHeadline(line, button));
+      suggestionsBox.appendChild(button);
+    });
+    suggestionsBox.hidden = lines.length === 0;
+  };
+
+  const generateHeadlines = async () => {
+    if (aiBusy) return;
+    const now = Date.now();
+    const token = ++aiToken;
+    const fallback = localHeadlines();
+
+    if (aiCooldownUntil > now) {
+      const seconds = Math.ceil((aiCooldownUntil - now) / 1000);
+      showSuggestions(fallback);
+      setAiStatus(`modo local · ia em ${seconds}s`);
+      return;
+    }
+
+    aiBusy = true;
+    if (aiButton) {
+      aiButton.disabled = true;
+      aiButton.textContent = "pensando...";
+      aiButton.setAttribute("aria-busy", "true");
+    }
+    setAiStatus("lendo o briefing...");
+    setStatus("gerando manchetes com ia...");
+
+    try {
+      if (navigator.onLine === false) throw new Error("offline");
+
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 35000);
+      let response;
+
+      try {
+        response = await fetch(AI_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: AI_MODEL,
+            messages: [
+              { role: "system", content: AI_SYSTEM },
+              {
+                role: "user",
+                content: [
+                  `Serviço: ${currentService().label}`,
+                  `Formato: ${(FORMATS[state.format] || FORMATS.feed).label} ${(FORMATS[state.format] || FORMATS.feed).ratio}`,
+                  `Título atual: ${String(state.title || "").trim() || "sem título"}`,
+                  `Texto atual: ${String(state.desc || "").trim() || "sem texto"}`,
+                  `CTA atual: ${String(state.cta || "").trim() || "sem cta"}`,
+                  "Gere 5 manchetes novas para este post, sem repetir o título atual."
+                ].join("\n")
+              }
+            ],
+            temperature: 0.92,
+            max_tokens: 320
+          }),
+          signal: controller.signal
+        });
+      } finally {
+        window.clearTimeout(timer);
+      }
+
+      if (!response.ok) {
+        const problem = new Error(`ia ${response.status}`);
+        problem.status = response.status;
+        throw problem;
+      }
+
+      const data = await response.json();
+      let content =
+        data && data.choices && data.choices[0] && data.choices[0].message
+          ? data.choices[0].message.content
+          : "";
+      if (Array.isArray(content)) {
+        content = content.map((part) => (part && part.text) || "").join(" ");
+      }
+
+      const items = parseHeadlines(content);
+      if (items.length < 3) throw new Error("resposta curta");
+      if (token !== aiToken) return;
+
+      showSuggestions(items);
+      setAiStatus("escolha uma manchete");
+      setStatus("manchetes geradas · escolha uma");
+    } catch (error) {
+      if (token !== aiToken) return;
+      if (error && error.status === 429) aiCooldownUntil = Date.now() + 25000;
+      showSuggestions(fallback);
+      setAiStatus(
+        navigator.onLine === false ? "offline · ideias locais" : "ia ocupada · ideias locais"
+      );
+      setStatus("5 ideias locais prontas");
+    } finally {
+      if (token === aiToken) {
+        aiBusy = false;
+        if (aiButton) {
+          aiButton.disabled = false;
+          aiButton.textContent = "frases com ia";
+          aiButton.removeAttribute("aria-busy");
+        }
+      }
+    }
+  };
+
+  const surprise = () => {
+    const themes = Object.keys(THEMES).filter((key) => key !== state.theme);
+    const backgrounds = Object.keys(BACKGROUNDS);
+    const fonts = Object.keys(FONTS).filter((key) => key !== state.font);
+    const impacts = Object.keys(IMPACTS).filter((key) => key !== state.impact);
+
+    state.theme = shuffle(themes)[0] || state.theme;
+    state.background = shuffle(backgrounds)[0] || "auto";
+    state.font = shuffle(fonts)[0] || state.font;
+    state.impact = shuffle(impacts)[0] || state.impact;
+    state.accent = "";
+
+    syncControls();
+    setStatus("nova direção pronta · ajuste o que quiser");
+    render(0, false);
+    saveState();
+  };
+
   const reset = () => {
+    aiToken += 1;
+    aiBusy = false;
     state = Object.assign({}, DEFAULTS, { logoImage: null, bgImage: null });
     clearStoredImages();
     if (logoInput) logoInput.value = "";
@@ -619,6 +1125,15 @@
     if (bgName) bgName.textContent = "nenhum";
     if (logoClear) logoClear.hidden = true;
     if (bgClear) bgClear.hidden = true;
+    if (suggestionsBox) {
+      suggestionsBox.textContent = "";
+      suggestionsBox.hidden = true;
+    }
+    if (aiButton) {
+      aiButton.disabled = false;
+      aiButton.textContent = "frases com ia";
+    }
+    setAiStatus("5 manchetes de atenção");
     syncControls();
     render(0, false);
     saveState();
@@ -844,6 +1359,40 @@
     button.addEventListener("click", () => setTheme(button.dataset.studioTheme));
   });
 
+  if (backgroundSelect) {
+    backgroundSelect.addEventListener("change", () => setBackground(backgroundSelect.value));
+  }
+
+  if (fontSelect) {
+    fontSelect.addEventListener("change", () => setFontStyle(fontSelect.value));
+  }
+
+  if (impactSelect) {
+    impactSelect.addEventListener("change", () => setImpact(impactSelect.value));
+  }
+
+  if (accentInput) {
+    accentInput.addEventListener("input", () => {
+      state.accent = /^#[0-9a-f]{6}$/i.test(accentInput.value) ? accentInput.value : "";
+      requestRender();
+      queueSave();
+    });
+  }
+
+  if (accentAuto) {
+    accentAuto.addEventListener("click", () => setAccent(""));
+  }
+
+  if (surpriseButton) {
+    surpriseButton.addEventListener("click", surprise);
+  }
+
+  if (aiButton) {
+    aiButton.addEventListener("click", () => {
+      void generateHeadlines();
+    });
+  }
+
   [
     [titleInput, "title"],
     [descInput, "desc"],
@@ -899,8 +1448,15 @@
 
   window.MetierStudio = { open, close, isOpen };
 
-  const setFont = (size, weight) => {
-    ctx.font = `${weight || 600} ${size}px "Archivo", "Helvetica Neue", Arial, sans-serif`;
+  const fontFamily = (display) => {
+    const preset = FONTS[state.font] || FONTS.archivo;
+    return display ? preset.display : preset.body;
+  };
+
+  const setFont = (size, weight, display) => {
+    const family = fontFamily(display);
+    const safeWeight = family.indexOf("Bebas Neue") >= 0 ? 400 : weight || 600;
+    ctx.font = `${safeWeight} ${size}px ${family}`;
     ctx.textBaseline = "top";
     ctx.textAlign = "left";
   };
@@ -927,8 +1483,8 @@
     return lines;
   };
 
-  const trackedWidth = (text, size, weight, spacing) => {
-    setFont(size, weight);
+  const trackedWidth = (text, size, weight, spacing, display) => {
+    setFont(size, weight, display);
     let width = 0;
     for (const character of String(text)) {
       width += ctx.measureText(character).width + spacing;
@@ -936,8 +1492,8 @@
     return Math.max(0, width - spacing);
   };
 
-  const drawTracked = (text, x, y, size, weight, spacing, align, color) => {
-    setFont(size, weight);
+  const drawTracked = (text, x, y, size, weight, spacing, align, color, display) => {
+    setFont(size, weight, display);
     const value = String(text);
     let width = 0;
     for (const character of value) {
@@ -955,18 +1511,39 @@
     return width;
   };
 
+  const titleLineHeight = (size) => {
+    if (state.font === "editorial") return size * 1.04;
+    if (state.font === "impacto") return size * 0.92;
+    if (state.font === "mono") return size * 1;
+    return size * 0.97;
+  };
+
+  const drawTitleBar = (x, y, height) => {
+    const impact = IMPACTS[state.impact] || IMPACTS.equilibrado;
+    if (!impact.bar) return;
+    ctx.save();
+    ctx.fillStyle = theme.accent;
+    roundedRect(x - Math.max(12, impact.bar * 2.4), y + 4, impact.bar, Math.max(24, height - 10), 999);
+    ctx.fill();
+    ctx.restore();
+  };
+
   const fitTitle = (text, maxWidth, start, min, maxLines) => {
     const value = String(text || "").trim() || "metier";
-    for (let size = start; size >= min; size -= 3) {
-      setFont(size, 700);
+    const impact = IMPACTS[state.impact] || IMPACTS.equilibrado;
+    const top = Math.max(min, Math.round(start * impact.titleScale));
+    const bottom = Math.max(30, Math.round(min * impact.titleScale));
+
+    for (let size = top; size >= bottom; size -= 3) {
+      setFont(size, impact.weight, true);
       const lines = wrapText(value, maxWidth);
       if (lines.length <= maxLines) {
-        return { size, lines, lineHeight: size * 0.97 };
+        return { size, lines, lineHeight: titleLineHeight(size) };
       }
     }
-    setFont(min, 700);
+    setFont(bottom, impact.weight, true);
     const lines = wrapText(value, maxWidth).slice(0, maxLines);
-    return { size: min, lines, lineHeight: min * 0.97 };
+    return { size: bottom, lines, lineHeight: titleLineHeight(bottom) };
   };
 
   const fitText = (text, maxWidth, start, min, maxLines, weight) => {
@@ -1051,35 +1628,7 @@
     return noisePattern;
   };
 
-  const drawBackground = (time, animate) => {
-    const stops =
-      state.theme === "prata"
-        ? ["#f4f4f5", "#e1e3e6", "#f0f0f1"]
-        : state.theme === "gelo"
-          ? ["#03060a", "#07111a", "#04070a"]
-          : ["#050506", "#080b0e", "#040506"];
-
-    const base = ctx.createLinearGradient(0, 0, W, H);
-    base.addColorStop(0, stops[0]);
-    base.addColorStop(0.55, stops[1]);
-    base.addColorStop(1, stops[2]);
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, W, H);
-
-    if (state.bgImage) {
-      ctx.save();
-      ctx.globalAlpha = state.theme === "prata" ? 0.28 : 0.34;
-      ctx.filter = "grayscale(1) contrast(1.05)";
-      drawCover(state.bgImage);
-      ctx.restore();
-      const scrim = ctx.createLinearGradient(0, 0, 0, H);
-      scrim.addColorStop(0, hexToRgba(theme.bg, 0.42));
-      scrim.addColorStop(0.55, hexToRgba(theme.bg, 0.72));
-      scrim.addColorStop(1, hexToRgba(theme.bg, 0.92));
-      ctx.fillStyle = scrim;
-      ctx.fillRect(0, 0, W, H);
-    }
-
+  const drawGlow = () => {
     const glow = ctx.createRadialGradient(
       W * 0.78,
       H * 0.16,
@@ -1093,8 +1642,11 @@
     glow.addColorStop(1, hexToRgba(theme.bg, 0));
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
+  };
 
+  const drawGrid = (alpha) => {
     ctx.save();
+    ctx.globalAlpha = alpha || 1;
     ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
     const step = Math.round(W / 9);
@@ -1109,7 +1661,9 @@
     }
     ctx.stroke();
     ctx.restore();
+  };
 
+  const drawVignette = (strength) => {
     ctx.save();
     const vignette = ctx.createRadialGradient(
       W / 2,
@@ -1122,11 +1676,234 @@
     vignette.addColorStop(0, hexToRgba(theme.bg, 0));
     vignette.addColorStop(
       1,
-      state.theme === "prata" ? "rgba(20, 24, 28, 0.16)" : "rgba(0, 0, 0, 0.46)"
+      theme.light
+        ? `rgba(20, 24, 28, ${0.16 * (strength || 1)})`
+        : `rgba(0, 0, 0, ${0.46 * (strength || 1)})`
     );
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
+  };
+
+  const drawAurora = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    const blobs = [
+      {
+        x: 0.2 + Math.sin(seconds * 0.12) * 0.06,
+        y: 0.18 + Math.cos(seconds * 0.1) * 0.04,
+        r: 0.72,
+        color: theme.accent,
+        alpha: theme.light ? 0.16 : 0.2
+      },
+      {
+        x: 0.88,
+        y: 0.16 + Math.sin(seconds * 0.09) * 0.05,
+        r: 0.56,
+        color: theme.ink,
+        alpha: theme.light ? 0.1 : 0.08
+      },
+      {
+        x: 0.72 + Math.cos(seconds * 0.14) * 0.05,
+        y: 0.92,
+        r: 0.78,
+        color: theme.accent,
+        alpha: theme.light ? 0.12 : 0.14
+      }
+    ];
+
+    blobs.forEach((blob) => {
+      const cx = W * blob.x;
+      const cy = H * blob.y;
+      const radius = Math.max(W, H) * blob.r;
+      const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      gradient.addColorStop(0, hexToRgba(blob.color, blob.alpha));
+      gradient.addColorStop(0.45, hexToRgba(blob.color, blob.alpha * 0.42));
+      gradient.addColorStop(1, hexToRgba(blob.color, 0));
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, W, H);
+    });
+  };
+
+  const drawHalo = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    const cx = W * 0.72;
+    const cy = H * 0.28;
+    const radius = Math.max(W, H) * 0.88;
+
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    halo.addColorStop(0, hexToRgba(theme.accent, theme.light ? 0.2 : 0.26));
+    halo.addColorStop(0.32, hexToRgba(theme.accent, 0.06));
+    halo.addColorStop(1, hexToRgba(theme.accent, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.4 + seconds * 0.03);
+    ctx.strokeStyle = theme.lineSoft;
+    ctx.lineWidth = 1;
+    for (let index = 0; index < 7; index += 1) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * (0.2 + index * 0.1), radius * (0.07 + index * 0.035), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = hexToRgba(theme.accent, 0.36);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * 0.66, radius * 0.23, 0.2, -0.4, 1.2);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawWaves = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    ctx.save();
+    ctx.lineWidth = 1.1;
+    for (let index = 0; index < 26; index += 1) {
+      const baseY = H * 0.08 + index * (H * 0.036);
+      const amplitude = H * (0.012 + (index % 5) * 0.006);
+      const phase = index * 0.45 + seconds * 0.28;
+      ctx.strokeStyle =
+        index % 6 === 0
+          ? hexToRgba(theme.accent, theme.light ? 0.24 : 0.3)
+          : theme.lineSoft;
+      ctx.beginPath();
+      for (let x = -20; x <= W + 20; x += 24) {
+        const y = baseY + Math.sin((x / W) * Math.PI * 2.4 + phase) * amplitude;
+        if (x === -20) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const drawBlocks = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    ctx.save();
+    ctx.translate(W * 0.78, H * 0.22);
+    ctx.rotate(-0.22 + Math.sin(seconds * 0.08) * 0.03);
+    ctx.fillStyle = hexToRgba(theme.accent, theme.light ? 0.12 : 0.16);
+    roundedRect(-W * 0.24, -W * 0.24, W * 0.48, W * 0.48, W * 0.06);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(W * 0.14, H * 0.86);
+    ctx.rotate(0.18);
+    ctx.fillStyle = hexToRgba(theme.accent, theme.light ? 0.1 : 0.12);
+    roundedRect(-W * 0.2, -W * 0.14, W * 0.4, W * 0.28, W * 0.04);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = hexToRgba(theme.ink, theme.light ? 0.06 : 0.05);
+    ctx.beginPath();
+    ctx.arc(W * 0.9, H * 0.78, W * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.32);
+    ctx.lineTo(W, H * 0.18);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawPaper = () => {
+    ctx.save();
+    const wash = ctx.createRadialGradient(
+      W * 0.24,
+      H * 0.2,
+      0,
+      W * 0.24,
+      H * 0.2,
+      W * 0.9
+    );
+    wash.addColorStop(0, hexToRgba(theme.accent, theme.light ? 0.16 : 0.12));
+    wash.addColorStop(1, hexToRgba(theme.accent, 0));
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = theme.lineSoft;
+    ctx.lineWidth = 1;
+    for (let index = 0; index < 54; index += 1) {
+      const y = ((index * 97) % 101) / 101 * H;
+      const offset = Math.sin(index * 1.7) * W * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(-W * 0.1, y);
+      ctx.lineTo(W * 1.1, y + offset);
+      ctx.stroke();
+    }
+
+    const pattern = getNoise();
+    if (pattern) {
+      ctx.globalAlpha = theme.light ? 0.16 : 0.1;
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  };
+
+  const drawBackground = (time, animate) => {
+    const stops = theme.stops || THEMES.noir.stops;
+    const base = ctx.createLinearGradient(0, 0, W, H);
+    base.addColorStop(0, stops[0]);
+    base.addColorStop(0.55, stops[1]);
+    base.addColorStop(1, stops[2]);
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, W, H);
+
+    if (state.bgImage) {
+      ctx.save();
+      ctx.globalAlpha = theme.light ? 0.28 : 0.34;
+      ctx.filter = "grayscale(1) contrast(1.05)";
+      drawCover(state.bgImage);
+      ctx.restore();
+      const scrim = ctx.createLinearGradient(0, 0, 0, H);
+      scrim.addColorStop(0, hexToRgba(theme.bg, 0.42));
+      scrim.addColorStop(0.55, hexToRgba(theme.bg, 0.72));
+      scrim.addColorStop(1, hexToRgba(theme.bg, 0.92));
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const style = BACKGROUNDS[state.background] ? state.background : "auto";
+    if (style === "auto") {
+      drawGlow();
+      drawGrid(1);
+    } else if (style === "grid") {
+      drawGlow();
+      drawGrid(1.7);
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(theme.accent, theme.light ? 0.24 : 0.3);
+      ctx.lineWidth = 1.2;
+      const step = Math.round(W / 9);
+      ctx.beginPath();
+      ctx.moveTo(step * 2, 0);
+      ctx.lineTo(step * 2, H);
+      ctx.moveTo(0, step * 3);
+      ctx.lineTo(W, step * 3);
+      ctx.stroke();
+      ctx.restore();
+    } else if (style === "aurora") {
+      drawAurora(time, animate);
+    } else if (style === "halo") {
+      drawHalo(time, animate);
+    } else if (style === "waves") {
+      drawWaves(time, animate);
+    } else if (style === "blocks") {
+      drawBlocks(time, animate);
+    } else if (style === "paper") {
+      drawPaper();
+    }
+
+    if (style !== "clean") {
+      drawVignette(style === "paper" ? 0.55 : 1);
+    }
   };
 
   const drawOrbit = (time) => {
@@ -1138,7 +1915,7 @@
     ctx.translate(cx, cy);
 
     const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.05);
-    halo.addColorStop(0, hexToRgba(theme.accent, state.theme === "prata" ? 0.06 : 0.1));
+    halo.addColorStop(0, hexToRgba(theme.accent, theme.light ? 0.06 : 0.1));
     halo.addColorStop(0.55, hexToRgba(theme.accent, 0.03));
     halo.addColorStop(1, hexToRgba(theme.accent, 0));
     ctx.fillStyle = halo;
@@ -1181,7 +1958,7 @@
     ctx.save();
     ctx.strokeStyle = arc;
     ctx.lineWidth = 2.2;
-    if (state.theme !== "prata") {
+    if (!theme.light) {
       ctx.shadowColor = theme.accent;
       ctx.shadowBlur = 20;
     }
@@ -1208,7 +1985,7 @@
       const y = Math.sin(dot.angle) * radius * 0.34;
       ctx.save();
       ctx.fillStyle = theme.accent;
-      if (state.theme !== "prata") {
+      if (!theme.light) {
         ctx.shadowColor = theme.accent;
         ctx.shadowBlur = 16;
       }
@@ -1230,7 +2007,7 @@
       const y = (((particle.y - drift) % 1) + 1) % 1;
       const twinkle = animate ? 0.62 + 0.38 * Math.sin(seconds * 1.6 + particle.p) : 1;
       ctx.fillStyle =
-        state.theme === "prata"
+        theme.light
           ? `rgba(8, 9, 11, ${particle.a * twinkle * 0.8})`
           : `rgba(230, 240, 248, ${particle.a * twinkle})`;
       ctx.beginPath();
@@ -1334,7 +2111,7 @@
     );
 
     ctx.save();
-    if (state.theme !== "prata") {
+    if (!theme.light) {
       ctx.shadowColor = "rgba(200, 216, 230, 0.22)";
       ctx.shadowBlur = 32;
       ctx.shadowOffsetY = 12;
@@ -1410,6 +2187,7 @@
     drawChip(chipTop, "o que a metier faz");
 
     const titleTop = chipTop + 60;
+    const impact = IMPACTS[state.impact] || IMPACTS.equilibrado;
     const fit = fitTitle(
       state.title || "Tudo para a sua marca.",
       W - margin * 2,
@@ -1417,9 +2195,10 @@
       50,
       2
     );
+    drawTitleBar(margin, titleTop, fit.lines.length * fit.lineHeight);
     ctx.fillStyle = theme.ink;
     fit.lines.forEach((line, index) => {
-      setFont(fit.size, 700);
+      setFont(fit.size, impact.weight, true);
       ctx.fillText(line, margin, titleTop + index * fit.lineHeight);
     });
     let cursor = titleTop + fit.lines.length * fit.lineHeight;
@@ -1479,7 +2258,7 @@
         let titleSize = 30;
         while (
           titleSize > 18 &&
-          trackedWidth(item.short.toUpperCase(), titleSize, 600, 1.4) >
+          trackedWidth(item.short.toUpperCase(), titleSize, 600, 1.4, true) >
             cardWidth - 140
         ) {
           titleSize -= 1;
@@ -1492,7 +2271,8 @@
           600,
           1.4,
           "left",
-          theme.ink
+          theme.ink,
+          true
         );
       } else {
         drawTracked(
@@ -1508,7 +2288,7 @@
         let titleSize = Math.min(32, cardWidth * 0.068);
         while (
           titleSize > 16 &&
-          trackedWidth(item.short.toUpperCase(), titleSize, 600, 1.2) >
+          trackedWidth(item.short.toUpperCase(), titleSize, 600, 1.2, true) >
             cardWidth - 44
         ) {
           titleSize -= 1;
@@ -1521,7 +2301,8 @@
           600,
           1.2,
           "left",
-          theme.ink
+          theme.ink,
+          true
         );
       }
 
@@ -1542,9 +2323,61 @@
     });
   };
 
+  const drawQuote = () => {
+    const story = format.h > 1500;
+    const impact = IMPACTS[state.impact] || IMPACTS.equilibrado;
+    const fit = fitTitle(
+      state.title || "Sua ideia, nossa criação.",
+      W - margin * 2 - (story ? 0 : 24),
+      story ? 96 : 84,
+      42,
+      5
+    );
+
+    ctx.save();
+    ctx.globalAlpha = theme.light ? 0.16 : 0.22;
+    setFont(story ? 150 : 132, 700, true);
+    ctx.fillStyle = theme.accent;
+    ctx.fillText("“", margin - 8, topSafe + (story ? 92 : 68));
+    ctx.restore();
+
+    const titleTop = topSafe + (story ? 226 : 176);
+    drawTitleBar(margin, titleTop, fit.lines.length * fit.lineHeight);
+    ctx.fillStyle = theme.ink;
+    fit.lines.forEach((line, index) => {
+      setFont(fit.size, impact.weight, true);
+      ctx.fillText(line, margin, titleTop + index * fit.lineHeight);
+    });
+    let cursor = titleTop + fit.lines.length * fit.lineHeight;
+
+    const description = String(state.desc || "").trim();
+    if (description) {
+      const desc = fitText(
+        description,
+        Math.min(W - margin * 2, W * 0.74),
+        story ? 28 : 24,
+        18,
+        3,
+        400
+      );
+      cursor += story ? 34 : 26;
+      setFont(desc.size, 400);
+      ctx.fillStyle = theme.soft;
+      desc.lines.forEach((line, index) => {
+        ctx.fillText(line, margin, cursor + index * desc.lineHeight);
+      });
+    }
+
+    drawCta();
+  };
+
   const drawContent = () => {
     if (state.model === "cartaz") {
       drawCartaz();
+      return;
+    }
+    if (state.model === "frase") {
+      drawQuote();
       return;
     }
 
@@ -1578,9 +2411,11 @@
     drawChip(chipTop, `${service.index} · ${service.kicker}`);
 
     const titleTop = chipTop + gapAfterChip;
+    const impact = IMPACTS[state.impact] || IMPACTS.equilibrado;
+    drawTitleBar(margin, titleTop, fit.lines.length * fit.lineHeight);
     ctx.fillStyle = theme.ink;
     fit.lines.forEach((line, index) => {
-      setFont(fit.size, 700);
+      setFont(fit.size, impact.weight, true);
       ctx.fillText(line, margin, titleTop + index * fit.lineHeight);
     });
     let cursor = titleTop + fit.lines.length * fit.lineHeight;
@@ -1620,7 +2455,7 @@
     if (!pattern) return;
     const offset = animate ? (time * 0.04) % 180 : 12;
     ctx.save();
-    ctx.globalAlpha = state.theme === "prata" ? 0.4 : 0.52;
+    ctx.globalAlpha = theme.light ? 0.3 : 0.52;
     ctx.translate(offset, 0);
     ctx.fillStyle = pattern;
     ctx.fillRect(-offset, -offset, W + 180, H + 180);
@@ -1629,7 +2464,13 @@
 
   function render(time, animate) {
     format = FORMATS[state.format] || FORMATS.feed;
-    theme = THEMES[state.theme] || THEMES.noir;
+    const baseTheme = THEMES[state.theme] || THEMES.noir;
+    theme = state.accent
+      ? Object.assign({}, baseTheme, {
+          accent: state.accent,
+          glow: hexToRgba(state.accent, baseTheme.light ? 0.18 : 0.24)
+        })
+      : baseTheme;
     W = format.w;
     H = format.h;
     margin = Math.round(W * 0.075);
@@ -1677,7 +2518,11 @@
   if (document.fonts && document.fonts.load) {
     Promise.all([
       document.fonts.load('700 96px "Archivo"'),
-      document.fonts.load('500 20px "Archivo"')
+      document.fonts.load('500 20px "Archivo"'),
+      document.fonts.load('700 96px "Playfair Display"'),
+      document.fonts.load('400 96px "Bebas Neue"'),
+      document.fonts.load('400 20px "Space Mono"'),
+      document.fonts.load('700 96px "Space Mono"')
     ])
       .then(() => requestRender())
       .catch(() => {});

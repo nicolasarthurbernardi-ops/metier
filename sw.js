@@ -3,7 +3,7 @@
    vindo da rede quando ela está disponível; o que já foi visitado fica
    guardado como reserva. */
 
-const VERSION = "metier-app-v2";
+const VERSION = "metier-app-v3";
 const CORE = [
   "./",
   "./index.html",
@@ -21,6 +21,10 @@ const CORE = [
   "./pwa.js",
   "./manifest.webmanifest",
   "./assets/archivo-latin.woff2",
+  "./assets/playfair-display-latin.woff2",
+  "./assets/bebas-neue-latin.woff2",
+  "./assets/space-mono-400-latin.woff2",
+  "./assets/space-mono-700-latin.woff2",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",

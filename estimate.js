@@ -1,7 +1,7 @@
 /* metier — orçamento
-   Calculadora de preço para os serviços da casa. O valor final é uma
-   referência: sai daqui como faixa, com proposta pronta para o WhatsApp.
-   O rascunho fica no localStorage e, com sessão ativa, na nuvem. */
+   Calculadora de preço baseada na tabela de referência da casa.
+   O valor final é uma referência: sai daqui como proposta pronta para o
+   WhatsApp. O rascunho fica no localStorage e, com sessão ativa, na nuvem. */
 
 (function () {
   "use strict";
@@ -13,170 +13,600 @@
   const badgeNode = document.getElementById("estimateBadge");
   const form = document.getElementById("estimateForm");
   const clientInput = document.getElementById("estimateClient");
-  const serviceSelect = document.getElementById("estimateService");
-  const scopeInput = document.getElementById("estimateScope");
-  const scopeLabel = document.getElementById("estimateScopeLabel");
-  const scopeHint = document.getElementById("estimateScopeHint");
-  const finishSelect = document.getElementById("estimateFinish");
+  const categorySelect = document.getElementById("estimateCategory");
+  const itemSelect = document.getElementById("estimateItem");
+  const quantityInput = document.getElementById("estimateQuantity");
+  const rowNode = document.getElementById("estimateRow");
+  const planField = document.getElementById("estimatePlanField");
+  const planSelect = document.getElementById("estimatePlan");
+  const hoursField = document.getElementById("estimateHoursField");
+  const hoursInput = document.getElementById("estimateHours");
   const extrasBox = document.getElementById("estimateExtras");
+  const itemHint = document.getElementById("estimateItemHint");
+  const categoryNote = document.getElementById("estimateCategoryNote");
   const resetButton = document.getElementById("estimateReset");
   const generateButton = document.getElementById("estimateGenerate");
   const rangeNode = document.getElementById("estimateRange");
   const unitNode = document.getElementById("estimateUnit");
   const suggestedNode = document.getElementById("estimateSuggested");
   const breakdownNode = document.getElementById("estimateBreakdown");
+  const includesNode = document.getElementById("estimateIncludes");
   const termsNode = document.getElementById("estimateTerms");
   const proposalNode = document.getElementById("estimateProposalText");
   const copyButton = document.getElementById("estimateCopy");
   const statusNode = document.getElementById("estimateStatus");
   const noteNode = document.getElementById("estimateNote");
 
-  if (!form || !serviceSelect || !scopeInput) return;
+  if (!form || !categorySelect || !itemSelect || !quantityInput) return;
 
-  const STORAGE = "metier.estimate.v1";
+  const STORAGE = "metier.estimate.v3";
   const CLOUD_PREFIX = "estimate";
-  const MIN_MONTHS = 3;
+  const EXTRA_HOUR_RATE = 100;
 
-  const SERVICES = {
-    site: {
-      label: "site institucional",
-      scopeLabel: "páginas do site",
-      noun: "página",
-      plural: "páginas",
-      base: [2200, 3800],
-      included: 4,
-      unit: [280, 480],
-      step: 1,
-      min: 1,
-      max: 30,
-      defaultScope: 5
+  const CATEGORIES = {
+    sites: {
+      label: "sites institucionais",
+      note:
+        "O prazo começa a contar depois do briefing e da entrega do conteúdo. " +
+        "Projetos acima de 10 páginas ou com funcionalidades especiais ficam sob orçamento.",
+      items: {
+        premium360: {
+          label: "premium 360º",
+          price: 2997,
+          summary: "até 10 páginas",
+          revisions: "3 revisões",
+          timeline: "20–30 dias",
+          includes: [
+            "design exclusivo",
+            "revisão de textos",
+            "blog",
+            "painel de edição",
+            "SEO on-page",
+            "Analytics e Search Console",
+            "WhatsApp, Maps, formulários e Instagram",
+            "otimização de velocidade",
+            "treinamento de 1h",
+            "30 dias de suporte"
+          ]
+        },
+        profissional: {
+          label: "profissional",
+          price: 2497,
+          summary: "até 7 páginas",
+          revisions: "2 revisões",
+          timeline: "15–20 dias",
+          includes: [
+            "design semi-exclusivo",
+            "blog",
+            "painel de edição",
+            "SEO on-page",
+            "Analytics",
+            "WhatsApp, Maps, formulários e galeria",
+            "otimização mobile",
+            "15 dias de suporte"
+          ]
+        },
+        completo: {
+          label: "completo",
+          price: 1997,
+          summary: "até 5 páginas",
+          revisions: "2 revisões",
+          timeline: "10–15 dias",
+          includes: [
+            "layout personalizado",
+            "WhatsApp, Maps, formulário e galeria",
+            "SEO básico",
+            "Analytics",
+            "botão flutuante",
+            "7 dias de suporte"
+          ]
+        },
+        essencial: {
+          label: "essencial",
+          price: 1497,
+          summary: "até 3 páginas",
+          revisions: "1 revisão",
+          timeline: "7–10 dias",
+          includes: [
+            "layout adaptado",
+            "WhatsApp, Maps e formulário",
+            "SEO básico",
+            "responsivo",
+            "7 dias de suporte"
+          ]
+        },
+        express: {
+          label: "express",
+          price: 997,
+          summary: "1 página · até 5 seções",
+          revisions: "1 revisão",
+          timeline: "5 dias",
+          includes: [
+            "landing page simples",
+            "WhatsApp, Maps e formulário",
+            "SEO básico",
+            "7 dias de suporte"
+          ]
+        },
+        cartao: {
+          label: "cartão digital",
+          price: 497,
+          summary: "1 página · 3 seções",
+          revisions: "1 revisão",
+          timeline: "3 dias",
+          includes: [
+            "apresentação da empresa",
+            "WhatsApp e Maps",
+            "responsivo",
+            "3 dias de suporte"
+          ]
+        }
+      }
     },
+
     landing: {
-      label: "landing page",
-      scopeLabel: "seções da página",
-      noun: "seção",
-      plural: "seções",
-      base: [1400, 2400],
-      included: 5,
-      unit: [120, 220],
-      step: 1,
-      min: 3,
-      max: 16,
-      defaultScope: 6
+      label: "landing pages",
+      note: "O prazo começa a contar depois do briefing e da entrega do conteúdo.",
+      items: {
+        premium: {
+          label: "landing premium",
+          price: 1997,
+          summary: "até 8 seções",
+          revisions: "2 revisões",
+          timeline: "10–15 dias",
+          includes: [
+            "estrutura de copy",
+            "design exclusivo",
+            "formulário + WhatsApp",
+            "pixel Meta/Google",
+            "integração com e-mail ou CRM",
+            "SEO e velocidade",
+            "15 dias de suporte"
+          ]
+        },
+        pro: {
+          label: "landing pro",
+          price: 1197,
+          summary: "até 6 seções",
+          revisions: "2 revisões",
+          timeline: "7–10 dias",
+          includes: [
+            "copy assistida",
+            "design personalizado",
+            "formulário + WhatsApp",
+            "pixel",
+            "SEO básico",
+            "7 dias de suporte"
+          ]
+        },
+        express: {
+          label: "landing express",
+          price: 697,
+          summary: "até 4 seções",
+          revisions: "1 revisão",
+          timeline: "5 dias",
+          includes: [
+            "template adaptado",
+            "formulário + WhatsApp",
+            "pixel",
+            "5 dias de suporte"
+          ]
+        }
+      }
     },
-    loja: {
-      label: "loja virtual",
-      scopeLabel: "produtos cadastrados",
-      noun: "produto",
-      plural: "produtos",
-      base: [4200, 7200],
-      included: 20,
-      unit: [18, 32],
-      step: 10,
-      min: 10,
-      max: 1000,
-      defaultScope: 40
+
+    lojas: {
+      label: "lojas virtuais",
+      note:
+        "Mensalidade da plataforma (Shopify, WooCommerce etc.), gateway de " +
+        "pagamento e domínio ficam à parte. Projetos acima de 100 produtos ou " +
+        "com ERP ficam sob orçamento.",
+      items: {
+        premium: {
+          label: "loja premium",
+          price: 2997,
+          summary: "até 100 produtos",
+          revisions: "2 revisões",
+          timeline: "20–30 dias",
+          includes: [
+            "tema personalizado",
+            "Pix, cartão e boleto",
+            "frete",
+            "cupons",
+            "recuperação de carrinho",
+            "Analytics",
+            "SEO básico",
+            "30 dias de suporte"
+          ]
+        },
+        profissional: {
+          label: "loja profissional",
+          price: 2497,
+          summary: "até 50 produtos",
+          revisions: "2 revisões",
+          timeline: "15–20 dias",
+          includes: [
+            "tema adaptado",
+            "pagamentos",
+            "frete",
+            "cupons",
+            "WhatsApp",
+            "Analytics",
+            "15 dias de suporte"
+          ]
+        },
+        express: {
+          label: "loja express",
+          price: 1497,
+          summary: "até 20 produtos",
+          revisions: "1 revisão",
+          timeline: "7–10 dias",
+          includes: [
+            "tema pronto",
+            "pagamentos",
+            "frete",
+            "WhatsApp",
+            "10 dias de suporte"
+          ]
+        }
+      }
     },
+
     identidade: {
       label: "identidade visual",
-      scopeLabel: "peças da marca",
-      noun: "peça",
-      plural: "peças",
-      base: [1600, 2900],
-      included: 4,
-      unit: [120, 220],
-      step: 1,
-      min: 2,
-      max: 30,
-      defaultScope: 6
+      note: "O prazo começa a contar depois do briefing e da aprovação dos conceitos.",
+      items: {
+        premium: {
+          label: "identidade premium",
+          price: 2997,
+          summary: "4 conceitos",
+          revisions: "4 revisões",
+          timeline: "20–30 dias",
+          includes: [
+            "pesquisa e briefing",
+            "4 conceitos",
+            "logo + variações",
+            "paleta",
+            "tipografia",
+            "elementos gráficos",
+            "mockups",
+            "cartão",
+            "papelaria",
+            "perfis sociais",
+            "10 templates",
+            "manual da marca com 20+ páginas",
+            "30 dias de suporte"
+          ]
+        },
+        profissional: {
+          label: "identidade profissional",
+          price: 1497,
+          summary: "3 conceitos",
+          revisions: "3 revisões",
+          timeline: "10–15 dias",
+          includes: [
+            "3 conceitos",
+            "logo + variações",
+            "paleta",
+            "tipografia",
+            "cartão",
+            "perfil social",
+            "mini manual de 8 páginas",
+            "15 dias de suporte"
+          ]
+        },
+        essencial: {
+          label: "logo essencial",
+          price: 497,
+          summary: "3 conceitos",
+          revisions: "2 revisões",
+          timeline: "5–7 dias",
+          includes: [
+            "3 conceitos",
+            "arquivos PNG, SVG e PDF",
+            "guia de uso de 1 página"
+          ]
+        }
+      }
     },
-    social: {
-      label: "social media",
-      scopeLabel: "posts por mês",
-      noun: "post",
-      plural: "posts",
-      base: [900, 1600],
-      included: 12,
-      unit: [45, 80],
-      step: 4,
-      min: 4,
-      max: 60,
-      defaultScope: 12,
-      recurring: true
-    },
-    trafego: {
-      label: "tráfego pago",
-      scopeLabel: "campanhas ativas",
-      noun: "campanha",
-      plural: "campanhas",
-      base: [800, 1500],
-      included: 1,
-      unit: [250, 450],
-      step: 1,
-      min: 1,
-      max: 8,
-      defaultScope: 1,
-      recurring: true
-    },
-    sistema: {
-      label: "sistema / agendamento",
-      scopeLabel: "telas do sistema",
-      noun: "tela",
-      plural: "telas",
-      base: [4800, 9000],
-      included: 6,
-      unit: [350, 650],
-      step: 1,
-      min: 3,
-      max: 30,
-      defaultScope: 8
-    },
-    video: {
-      label: "edição de vídeo",
-      scopeLabel: "vídeos entregues",
-      noun: "vídeo",
-      plural: "vídeos",
-      base: [500, 950],
-      included: 1,
-      unit: [350, 650],
-      step: 1,
-      min: 1,
-      max: 20,
-      defaultScope: 1
-    },
+
     design: {
       label: "design gráfico",
-      scopeLabel: "peças gráficas",
-      noun: "peça",
-      plural: "peças",
-      base: [350, 650],
-      included: 1,
-      unit: [150, 280],
-      step: 1,
-      min: 1,
-      max: 30,
-      defaultScope: 3
+      note:
+        "Pacotes começam em R$ 497; itens avulsos ficam abaixo disso. " +
+        "Ilustrações complexas sob orçamento.",
+      items: {
+        pacote30: {
+          label: "pacote 30 artes",
+          price: 1197,
+          summary: "30 artes",
+          revisions: "",
+          timeline: "",
+          includes: ["30 artes"]
+        },
+        pacote20: {
+          label: "pacote 20 artes",
+          price: 897,
+          summary: "20 artes",
+          revisions: "",
+          timeline: "",
+          includes: ["20 artes"]
+        },
+        apresentacao: {
+          label: "apresentação até 10 slides",
+          price: 597,
+          summary: "até 10 slides",
+          revisions: "",
+          timeline: "",
+          includes: ["apresentação até 10 slides"]
+        },
+        pacote10: {
+          label: "pacote 10 artes",
+          price: 497,
+          summary: "10 artes",
+          revisions: "",
+          timeline: "",
+          includes: ["10 artes"]
+        },
+        cardapio: {
+          label: "cardápio digital",
+          price: 397,
+          summary: "cardápio digital",
+          revisions: "",
+          timeline: "",
+          includes: ["cardápio digital"]
+        },
+        banner: {
+          label: "banner ou capa",
+          price: 197,
+          summary: "banner ou capa",
+          revisions: "",
+          timeline: "",
+          includes: ["banner ou capa"]
+        },
+        cartao: {
+          label: "cartão de visita digital",
+          price: 197,
+          summary: "cartão de visita digital",
+          revisions: "",
+          timeline: "",
+          includes: ["cartão de visita digital"]
+        },
+        arte: {
+          label: "arte avulsa",
+          price: 97,
+          summary: "arte avulsa",
+          revisions: "",
+          timeline: "",
+          includes: ["arte avulsa"]
+        },
+        mensal8: {
+          label: "design mensal · 8 artes",
+          price: 247,
+          recurring: true,
+          summary: "8 artes por mês",
+          revisions: "",
+          timeline: "contínuo",
+          includes: ["8 artes por mês"]
+        },
+        mensal12: {
+          label: "design mensal · 12 artes",
+          price: 397,
+          recurring: true,
+          summary: "12 artes por mês",
+          revisions: "",
+          timeline: "contínuo",
+          includes: ["12 artes por mês"]
+        }
+      }
+    },
+
+    video: {
+      label: "edição de vídeo",
+      note: "Valores de edição. Captação, gravação e locução ficam à parte.",
+      items: {
+        institucional2: {
+          label: "vídeo institucional até 2 min",
+          price: 2997,
+          summary: "até 2 min",
+          revisions: "",
+          timeline: "",
+          includes: ["vídeo institucional até 2 min"]
+        },
+        institucional1: {
+          label: "vídeo institucional até 1 min",
+          price: 1997,
+          summary: "até 1 min",
+          revisions: "",
+          timeline: "",
+          includes: ["vídeo institucional até 1 min"]
+        },
+        reels8: {
+          label: "pacote 8 reels",
+          price: 1297,
+          summary: "8 reels",
+          revisions: "",
+          timeline: "",
+          includes: ["pacote com 8 reels"]
+        },
+        youtube10: {
+          label: "youtube até 10 min",
+          price: 797,
+          summary: "até 10 min",
+          revisions: "",
+          timeline: "",
+          includes: ["edição para YouTube até 10 min"]
+        },
+        reels4: {
+          label: "pacote 4 reels",
+          price: 697,
+          summary: "4 reels",
+          revisions: "",
+          timeline: "",
+          includes: ["pacote com 4 reels"]
+        },
+        motion15: {
+          label: "motion graphics 15s",
+          price: 497,
+          summary: "15 segundos",
+          revisions: "",
+          timeline: "",
+          includes: ["motion graphics de 15s"]
+        },
+        reels1: {
+          label: "reels / tiktok avulso",
+          price: 197,
+          summary: "1 vídeo",
+          revisions: "",
+          timeline: "",
+          includes: ["reels/TikTok avulso"]
+        },
+        mensal4: {
+          label: "edição mensal · 4 reels",
+          price: 397,
+          recurring: true,
+          summary: "4 reels por mês",
+          revisions: "",
+          timeline: "contínuo",
+          includes: ["4 reels por mês"]
+        }
+      }
+    },
+
+    mensal: {
+      label: "manutenção mensal",
+      note:
+        "Todos incluem hospedagem compartilhada e SSL. Domínio à parte " +
+        "(R$ 40–60/ano). Hora extra: R$ 100. Sem fidelidade, com aviso prévio de 30 dias.",
+      items: {
+        growth: {
+          label: "plano growth",
+          price: 399,
+          recurring: true,
+          summary: "4h de alterações + reunião mensal",
+          revisions: "",
+          timeline: "contínuo",
+          includes: [
+            "tudo do premium",
+            "4h de alterações",
+            "1 ajuste de SEO/conversão por mês",
+            "reunião mensal de 30 min",
+            "relatório de conversão",
+            "SLA de 4h"
+          ]
+        },
+        premium: {
+          label: "plano premium",
+          price: 299,
+          recurring: true,
+          summary: "2h de alterações + backups diários",
+          revisions: "",
+          timeline: "contínuo",
+          includes: [
+            "2h de alterações",
+            "backups diários",
+            "atualizações e segurança",
+            "relatório mensal de Analytics",
+            "monitoramento de SEO",
+            "SLA de 8h"
+          ]
+        },
+        profissional: {
+          label: "plano profissional",
+          price: 149,
+          recurring: true,
+          summary: "1h de alterações + backups semanais",
+          revisions: "",
+          timeline: "contínuo",
+          includes: [
+            "1h de alterações",
+            "backups semanais",
+            "atualizações e segurança",
+            "relatório mensal simples",
+            "SLA de 24h"
+          ]
+        },
+        essencial: {
+          label: "plano essencial",
+          price: 59,
+          recurring: true,
+          summary: "hospedagem e SSL + 15 min de alterações",
+          revisions: "",
+          timeline: "contínuo",
+          includes: [
+            "hospedagem e SSL",
+            "backups semanais",
+            "atualizações",
+            "monitoramento de uptime",
+            "15 min de alterações",
+            "suporte comercial"
+          ]
+        }
+      }
     }
   };
 
-  const FINISH = {
-    essencial: { label: "essencial", factor: 0.85 },
-    profissional: { label: "profissional", factor: 1 },
-    premium: { label: "premium", factor: 1.35 }
+  const PLANS = {
+    essencial: {
+      label: "manutenção essencial",
+      price: 59,
+      includes: [
+        "hospedagem e SSL",
+        "backups semanais",
+        "atualizações",
+        "monitoramento de uptime",
+        "15 min de alterações",
+        "suporte comercial"
+      ]
+    },
+    profissional: {
+      label: "manutenção profissional",
+      price: 149,
+      includes: [
+        "1h de alterações",
+        "backups semanais",
+        "atualizações e segurança",
+        "relatório mensal simples",
+        "SLA de 24h"
+      ]
+    },
+    premium: {
+      label: "manutenção premium",
+      price: 299,
+      includes: [
+        "2h de alterações",
+        "backups diários",
+        "atualizações e segurança",
+        "relatório mensal de Analytics",
+        "monitoramento de SEO",
+        "SLA de 8h"
+      ]
+    },
+    growth: {
+      label: "manutenção growth",
+      price: 399,
+      includes: [
+        "tudo do premium",
+        "4h de alterações",
+        "1 ajuste de SEO/conversão por mês",
+        "reunião mensal de 30 min",
+        "relatório de conversão",
+        "SLA de 4h"
+      ]
+    }
   };
 
-  const EXTRAS = {
-    copy: { label: "textos e copy", range: [300, 600] },
-    identidade: { label: "identidade visual", range: [900, 1600] },
-    seo: { label: "seo e performance", range: [400, 800] },
-    integracoes: { label: "integrações e pagamentos", range: [600, 1200] },
-    fotos: { label: "imagens e tratamento", range: [250, 500] },
-    manutencao: { label: "manutenção por 1 mês", range: [250, 450] },
-    urgente: { label: "entrega prioritária", factor: 0.25 }
+  const ADDONS = {
+    arte: { label: "arte avulsa", price: 97, group: "design" },
+    banner: { label: "banner ou capa", price: 197, group: "design" },
+    cartao: { label: "cartão de visita digital", price: 197, group: "design" },
+    cardapio: { label: "cardápio digital", price: 397, group: "design" },
+    apresentacao: { label: "apresentação até 10 slides", price: 597, group: "design" },
+    motion: { label: "motion graphics 15s", price: 497, group: "video" },
+    reels: { label: "reels / tiktok avulso", price: 197, group: "video" },
+    youtube: { label: "youtube até 10 min", price: 797, group: "video" }
   };
 
-  const EXTRA_ORDER = ["copy", "identidade", "seo", "integracoes", "fotos", "manutencao"];
-  const EXTRA_IDS = EXTRA_ORDER.concat("urgente");
   const money = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -191,9 +621,25 @@
   let stateUpdatedAt = 0;
   let restoring = false;
 
-  const formatMoney = (value) => money.format(Math.max(0, Math.round(value))).replace(/\u00a0/g, " ");
+  const formatMoney = (value) =>
+    money.format(Math.max(0, Math.round(value))).replace(/\u00a0/g, " ");
 
-  const formatRange = (min, max) => `${formatMoney(min)} – ${formatMoney(max)}`;
+  const capitalize = (text) => {
+    const value = String(text || "");
+    return value ? value.charAt(0).toUpperCase() + value.slice(1) : "";
+  };
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const parseQuantity = (value) => {
+    const number = Number.parseInt(String(value || ""), 10);
+    return clamp(Number.isFinite(number) ? number : 1, 1, 20);
+  };
+
+  const parseHours = (value) => {
+    const number = Number.parseInt(String(value || ""), 10);
+    return clamp(Number.isFinite(number) ? number : 0, 0, 99);
+  };
 
   const setStatus = (message, isError) => {
     if (!statusNode) return;
@@ -230,23 +676,11 @@
   };
 
   const cloudEnabled = () =>
-    Boolean(window.MetierCloud && typeof window.MetierCloud.push === "function" && window.MetierCloud.enabled());
-
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-  const parseScope = (value, service) => {
-    const number = Number.parseInt(String(value || ""), 10);
-    const fallback = service.defaultScope;
-    return clamp(Number.isFinite(number) ? number : fallback, service.min, service.max);
-  };
-
-  const checkedExtras = () =>
-    Array.from(extrasBox.querySelectorAll('input[type="checkbox"]:checked'))
-      .map((box) => box.value)
-      .filter((id) => EXTRA_IDS.includes(id));
-
-  const currentServiceId = () =>
-    SERVICES[serviceSelect.value] ? serviceSelect.value : "site";
+    Boolean(
+      window.MetierCloud &&
+        typeof window.MetierCloud.push === "function" &&
+        window.MetierCloud.enabled()
+    );
 
   const readState = () => {
     try {
@@ -263,88 +697,176 @@
     } catch (error) {}
   };
 
-  const buildState = () => ({
-    updatedAt: Date.now(),
-    client: String(clientInput.value || "").trim().slice(0, 80),
-    service: currentServiceId(),
-    scope: parseScope(scopeInput.value, SERVICES[currentServiceId()]),
-    finish: FINISH[finishSelect.value] ? finishSelect.value : "profissional",
-    extras: checkedExtras()
-  });
+  const checkedAddons = () =>
+    Array.from(extrasBox.querySelectorAll('input[type="checkbox"]:checked'))
+      .map((box) => box.value)
+      .filter((id) => ADDONS[id]);
+
+  const currentCategoryId = () =>
+    CATEGORIES[categorySelect.value] ? categorySelect.value : "sites";
+
+  const currentItemId = (categoryId) => {
+    const category = CATEGORIES[categoryId] || CATEGORIES.sites;
+    return category.items[itemSelect.value]
+      ? itemSelect.value
+      : Object.keys(category.items)[0];
+  };
+
+  const planAllowed = (categoryId) =>
+    categoryId === "sites" || categoryId === "landing" || categoryId === "lojas";
+
+  const currentPlanId = (categoryId) =>
+    planAllowed(categoryId) && planSelect && PLANS[planSelect.value]
+      ? planSelect.value
+      : "none";
+
+  const populateCategories = () => {
+    categorySelect.textContent = "";
+    Object.entries(CATEGORIES).forEach(([id, category]) => {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = category.label;
+      categorySelect.appendChild(option);
+    });
+  };
+
+  const populateItems = (categoryId, selectedId) => {
+    const category = CATEGORIES[categoryId] || CATEGORIES.sites;
+    itemSelect.textContent = "";
+    Object.entries(category.items).forEach(([id, item]) => {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = `${item.label} — ${formatMoney(item.price)}${
+        item.recurring ? "/mês" : ""
+      }`;
+      itemSelect.appendChild(option);
+    });
+    itemSelect.value = category.items[selectedId]
+      ? selectedId
+      : Object.keys(category.items)[0];
+  };
+
+  const renderAddons = (categoryId, reset) => {
+    const previous = reset ? new Set() : new Set(checkedAddons());
+    const visible = Object.entries(ADDONS).filter(
+      ([, addon]) => addon.group !== categoryId
+    );
+
+    extrasBox.textContent = "";
+    visible.forEach(([id, addon]) => {
+      const label = document.createElement("label");
+      label.className = "estimate__check";
+
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "estimateExtra";
+      input.value = id;
+      input.checked = previous.has(id);
+
+      const text = document.createElement("span");
+      text.textContent = addon.label;
+
+      const price = document.createElement("small");
+      price.textContent = formatMoney(addon.price);
+      text.append(" ", price);
+
+      label.append(input, text);
+      extrasBox.appendChild(label);
+    });
+
+    if (!visible.length) {
+      const empty = document.createElement("p");
+      empty.className = "estimate__hint";
+      empty.textContent = "sem adicionais para esta categoria.";
+      extrasBox.appendChild(empty);
+    }
+  };
+
+  const buildState = () => {
+    const categoryId = currentCategoryId();
+    const plan = currentPlanId(categoryId);
+    const monthlyContext = categoryId === "mensal" || plan !== "none";
+
+    return {
+      v: 3,
+      updatedAt: Date.now(),
+      client: String(clientInput.value || "").trim().slice(0, 80),
+      category: categoryId,
+      item: currentItemId(categoryId),
+      quantity: parseQuantity(quantityInput.value),
+      plan,
+      hours: monthlyContext ? parseHours(hoursInput.value) : 0,
+      extras: checkedAddons()
+    };
+  };
 
   const compute = (state) => {
-    const service = SERVICES[state.service] || SERVICES.site;
-    const finish = FINISH[state.finish] || FINISH.profissional;
-    const quantity = parseScope(state.scope, service);
-    const extraUnits = Math.max(0, quantity - service.included);
-    const baseMin = service.base[0] + extraUnits * service.unit[0];
-    const baseMax = service.base[1] + extraUnits * service.unit[1];
+    const category = CATEGORIES[state.category] || CATEGORIES.sites;
+    const item = category.items[state.item] || Object.values(category.items)[0];
+    const quantity = parseQuantity(state.quantity);
+    const base = item.price * quantity;
 
-    let min = baseMin * finish.factor;
-    let max = baseMax * finish.factor;
+    const addons = (state.extras || []).filter(
+      (id) => ADDONS[id] && ADDONS[id].group !== state.category
+    );
+    const addonsTotal = addons.reduce((sum, id) => sum + ADDONS[id].price, 0);
+
+    const plan =
+      planAllowed(state.category) && PLANS[state.plan] ? PLANS[state.plan] : null;
+    const hours = state.category === "mensal" || plan ? parseHours(state.hours) : 0;
+    const monthlyBase = item.recurring ? base : 0;
+    const monthlyPlan = plan ? plan.price : 0;
+    const monthlyHours = hours * EXTRA_HOUR_RATE;
+    const monthly = monthlyBase + monthlyPlan + monthlyHours;
+    const oneTime = (item.recurring ? 0 : base) + addonsTotal;
+
     const lines = [
       {
-        label: `${service.label} · ${quantity} ${quantity === 1 ? service.noun : service.plural}`,
-        value: formatRange(baseMin, baseMax)
+        label: `${item.label}${quantity > 1 ? ` × ${quantity}` : ""}`,
+        value: `${formatMoney(base)}${item.recurring ? " /mês" : ""}`
       }
     ];
 
-    if (finish.factor !== 1) {
+    addons.forEach((id) => {
+      lines.push({ label: ADDONS[id].label, value: formatMoney(ADDONS[id].price) });
+    });
+
+    if (plan) {
+      lines.push({ label: plan.label, value: `${formatMoney(plan.price)} /mês` });
+    }
+
+    if (hours > 0) {
       lines.push({
-        label: `acabamento ${finish.label}`,
-        value: `×${finish.factor.toFixed(2).replace(/0$/, "").replace(".", ",")}`
+        label: `${hours} h extras × ${formatMoney(EXTRA_HOUR_RATE)}`,
+        value: `${formatMoney(monthlyHours)} /mês`
       });
     }
 
-    const extras = state.extras.filter((id) => EXTRA_IDS.includes(id));
-    let extraMin = 0;
-    let extraMax = 0;
-
-    EXTRA_ORDER.forEach((id) => {
-      if (!extras.includes(id)) return;
-      const extra = EXTRAS[id];
-      extraMin += extra.range[0];
-      extraMax += extra.range[1];
-      lines.push({ label: extra.label, value: formatRange(extra.range[0], extra.range[1]) });
-    });
-
-    min += extraMin;
-    max += extraMax;
-
-    const urgent = extras.includes("urgente");
-    if (urgent) {
-      min *= 1 + EXTRAS.urgente.factor;
-      max *= 1 + EXTRAS.urgente.factor;
-      lines.push({ label: EXTRAS.urgente.label, value: "+25%" });
-    }
-
-    const roundFloor = (value) => Math.floor(value / 50) * 50;
-    const roundCeil = (value) => Math.ceil(value / 50) * 50;
-    const finalMin = Math.max(50, roundFloor(min));
-    const finalMax = Math.max(finalMin + 50, roundCeil(max));
-    const suggested = Math.round((finalMin + finalMax) / 2 / 50) * 50;
-
     return {
-      service,
-      finish,
+      category,
+      item,
       quantity,
-      recurring: Boolean(service.recurring),
-      extras,
-      urgent,
-      extrasLabels: EXTRA_ORDER.filter((id) => extras.includes(id)).map((id) => EXTRAS[id].label),
+      plan,
+      hours,
+      addons,
+      addonsTotal,
       lines,
-      min: finalMin,
-      max: finalMax,
-      suggested
+      monthly,
+      oneTime,
+      recurring: monthly > 0
     };
   };
 
   const termsFor = (result) => {
-    if (result.recurring) {
-      return `mensal · mínimo de ${MIN_MONTHS} meses · valores em reais`;
+    const parts = [];
+    if (result.oneTime > 0) {
+      parts.push("projeto: 50% na aprovação + 50% na entrega");
     }
-    const maintenance = result.extras.includes("manutencao");
-    return `50% na aprovação · 50% na entrega · valores em reais${maintenance ? " · manutenção inclusa por 1 mês" : ""}`;
+    if (result.monthly > 0) {
+      parts.push("mensal: sem fidelidade, aviso prévio de 30 dias");
+    }
+    parts.push("valores em reais");
+    return parts.join(" · ");
   };
 
   const listJoin = (items) => {
@@ -355,28 +877,62 @@
 
   const proposalFor = (state, result) => {
     const client = String(state.client || "").trim();
-    const scope = `${result.quantity} ${result.quantity === 1 ? result.service.noun : result.service.plural}`;
-    const range = `${formatMoney(result.min)} e ${formatMoney(result.max)}`;
-    const perMonth = result.recurring ? " por mês" : "";
+    const quantity = result.quantity > 1 ? ` × ${result.quantity}` : "";
     const head = client
-      ? `Olá! Tudo bem? Separei uma estimativa para ${client}:`
-      : "Olá! Tudo bem? Separei uma estimativa:";
-    const lines = [
-      head,
-      "",
-      `Para ${result.service.label} com ${scope}, a estimativa fica entre ${range}${perMonth}.`
-    ];
+      ? `Olá! Tudo bem? Separei uma proposta para ${client}:`
+      : "Olá! Tudo bem? Separei uma proposta:";
 
-    if (result.extrasLabels.length) {
-      lines.push(`Inclui ${listJoin(result.extrasLabels)}.`);
+    const lines = [head, ""];
+    const itemPrice = formatMoney(result.item.price * result.quantity);
+    lines.push(
+      `${capitalize(result.item.label)}${quantity}: ${itemPrice}${
+        result.item.recurring ? "/mês" : ""
+      }.`
+    );
+
+    if (result.item.includes.length) {
+      lines.push(`Inclui: ${listJoin(result.item.includes)}.`);
+    }
+    if (result.item.revisions) {
+      lines.push(`Revisões: ${result.item.revisions}.`);
+    }
+    if (result.item.timeline) {
+      lines.push(`Prazo: ${result.item.timeline}.`);
+    }
+
+    if (result.addons.length) {
+      lines.push(
+        `Adicionais: ${listJoin(
+          result.addons.map((id) => ADDONS[id].label)
+        )} — ${formatMoney(result.addonsTotal)}.`
+      );
+    }
+
+    if (result.plan) {
+      lines.push(
+        `${capitalize(result.plan.label)}: ${formatMoney(result.plan.price)}/mês — inclui ${listJoin(
+          result.plan.includes
+        )}.`
+      );
+    }
+
+    if (result.hours > 0) {
+      lines.push(
+        `Horas extras: ${result.hours} h × ${formatMoney(
+          EXTRA_HOUR_RATE
+        )} = ${formatMoney(result.hours * EXTRA_HOUR_RATE)}/mês.`
+      );
+    }
+
+    if (result.oneTime > 0) {
+      lines.push(`Total do projeto: ${formatMoney(result.oneTime)}.`);
+    }
+    if (result.monthly > 0) {
+      lines.push(`Total mensal: ${formatMoney(result.monthly)}/mês.`);
     }
 
     lines.push(`Condições: ${termsFor(result)}.`);
-
-    if (result.urgent) {
-      lines.push("Consigo priorizar a entrega.");
-    }
-
+    if (result.category.note) lines.push(result.category.note);
     lines.push(
       "",
       "Os valores são uma referência e ficam válidos por 7 dias. Se quiser, detalho o escopo e o próximo passo."
@@ -385,18 +941,51 @@
     return lines.join("\n");
   };
 
+  const syncFields = (state) => {
+    const allowed = planAllowed(state.category);
+    if (planField) planField.hidden = !allowed;
+    if (planSelect && !allowed) planSelect.value = "none";
+
+    const monthlyContext = state.category === "mensal" || state.plan !== "none";
+    if (hoursField) hoursField.hidden = !monthlyContext;
+    if (rowNode) rowNode.classList.toggle("is-hours", monthlyContext);
+    if (!monthlyContext && hoursInput && hoursInput.value !== "0") {
+      hoursInput.value = "0";
+    }
+  };
+
   const render = () => {
     const state = buildState();
+    syncFields(state);
     const result = compute(state);
 
-    if (rangeNode) rangeNode.textContent = formatRange(result.min, result.max);
-    if (unitNode) {
-      unitNode.textContent = result.recurring
-        ? `por mês · mínimo de ${MIN_MONTHS} meses`
-        : "projeto único · 50% na aprovação + 50% na entrega";
+    if (rangeNode) {
+      rangeNode.textContent =
+        result.oneTime > 0 ? formatMoney(result.oneTime) : formatMoney(result.monthly);
     }
+
+    if (unitNode) {
+      if (result.oneTime > 0 && result.monthly > 0) {
+        unitNode.textContent = `+ ${formatMoney(result.monthly)} /mês`;
+      } else if (result.oneTime > 0) {
+        unitNode.textContent =
+          "projeto único · 50% na aprovação + 50% na entrega";
+      } else {
+        unitNode.textContent =
+          "por mês · sem fidelidade · aviso prévio de 30 dias";
+      }
+    }
+
     if (suggestedNode) {
-      suggestedNode.textContent = `valor sugerido: ${formatMoney(result.suggested)}${result.recurring ? " /mês" : ""}`;
+      if (result.oneTime > 0) {
+        suggestedNode.textContent = `entrada de 50%: ${formatMoney(
+          result.oneTime / 2
+        )}`;
+      } else if (state.category === "mensal") {
+        suggestedNode.textContent = "inclui hospedagem compartilhada e SSL";
+      } else {
+        suggestedNode.textContent = "valor mensal";
+      }
     }
 
     if (breakdownNode) {
@@ -412,61 +1001,83 @@
       });
     }
 
+    if (includesNode) {
+      includesNode.textContent = "";
+      result.item.includes.forEach((text) => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        includesNode.appendChild(item);
+      });
+      includesNode.hidden = result.item.includes.length === 0;
+    }
+
+    if (itemHint) {
+      itemHint.textContent = [
+        result.item.summary,
+        result.item.revisions,
+        result.item.timeline
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+
+    if (categoryNote) categoryNote.textContent = result.category.note || "";
     if (termsNode) termsNode.textContent = termsFor(result);
 
     const proposal = proposalFor(state, result);
     if (proposalNode) {
       proposalNode.textContent = proposal;
-      proposalNode.closest(".estimate__proposal").classList.toggle("has-result", Boolean(proposal));
+      proposalNode
+        .closest(".estimate__proposal")
+        .classList.toggle("has-result", Boolean(proposal));
     }
 
     if (badgeNode) {
-      badgeNode.textContent = result.recurring ? "mensal" : "estimativa";
+      badgeNode.textContent =
+        result.oneTime > 0 && result.monthly > 0
+          ? "projeto + mensal"
+          : result.monthly > 0
+            ? "mensal"
+            : "tabela";
     }
 
     return { state, result, proposal };
   };
 
-  const setServiceShape = (service, resetScope) => {
-    if (!service) return;
-    scopeInput.min = String(service.min);
-    scopeInput.max = String(service.max);
-    scopeInput.step = String(service.step);
-    if (scopeLabel) scopeLabel.textContent = service.scopeLabel;
-    scopeInput.setAttribute("aria-label", service.scopeLabel);
-
-    if (resetScope) {
-      scopeInput.value = String(service.defaultScope);
-    } else {
-      scopeInput.value = String(parseScope(scopeInput.value, service));
-    }
-
-    const includedText =
-      service.included === 1
-        ? `inclui 1 ${service.noun}`
-        : `inclui ${service.included} ${service.plural}`;
-    if (scopeHint) {
-      scopeHint.textContent = `${includedText}. cada ${service.noun} extra entra no cálculo.`;
-    }
+  const setDefaults = () => {
+    categorySelect.value = "sites";
+    populateItems("sites", "");
+    quantityInput.value = "1";
+    if (planSelect) planSelect.value = "none";
+    if (hoursInput) hoursInput.value = "0";
+    renderAddons("sites");
   };
 
   const applyState = (state) => {
-    if (!state || typeof state !== "object") return false;
+    if (!state || typeof state !== "object" || state.v !== 3) return false;
+
+    const categoryId = CATEGORIES[state.category] ? state.category : "sites";
+    const category = CATEGORIES[categoryId];
 
     restoring = true;
-    const serviceId = SERVICES[state.service] ? state.service : "site";
-    const service = SERVICES[serviceId];
-
     clientInput.value = String(state.client || "").slice(0, 80);
-    serviceSelect.value = serviceId;
-    setServiceShape(service, false);
-    scopeInput.value = String(parseScope(state.scope, service));
-    finishSelect.value = FINISH[state.finish] ? state.finish : "profissional";
+    categorySelect.value = categoryId;
+    populateItems(categoryId, state.item);
+    quantityInput.value = String(parseQuantity(state.quantity));
+    if (planSelect) {
+      planSelect.value = PLANS[state.plan] ? state.plan : "none";
+    }
+    if (hoursInput) hoursInput.value = String(parseHours(state.hours));
+    renderAddons(categoryId);
 
     const extras = Array.isArray(state.extras) ? state.extras : [];
     extrasBox.querySelectorAll('input[type="checkbox"]').forEach((box) => {
       box.checked = extras.includes(box.value);
     });
+
+    if (!category.items[state.item]) {
+      itemSelect.value = Object.keys(category.items)[0];
+    }
 
     stateUpdatedAt = Number(state.updatedAt) || 0;
     restoring = false;
@@ -547,7 +1158,10 @@
       }
 
       const remote = response.row.payload;
-      if (!remote || typeof remote !== "object") return;
+      if (!remote || typeof remote !== "object" || remote.v !== 3) {
+        if (stateUpdatedAt) queueCloud();
+        return;
+      }
 
       const remoteAt = Number(remote.updatedAt) || 0;
       if (remoteAt > stateUpdatedAt) {
@@ -585,35 +1199,70 @@
       }
       setStatus("proposta copiada. cole no whatsapp.");
     } catch (error) {
-      setStatus("não foi possível copiar. selecione o texto e copie manualmente.", true);
+      setStatus(
+        "não foi possível copiar. selecione o texto e copie manualmente.",
+        true
+      );
     }
   };
 
-  serviceSelect.addEventListener("change", () => {
-    const service = SERVICES[currentServiceId()];
-    setServiceShape(service, true);
+  categorySelect.addEventListener("change", () => {
+    const categoryId = currentCategoryId();
+    populateItems(categoryId, "");
+    quantityInput.value = "1";
+    renderAddons(categoryId, true);
     render();
     queueSave();
   });
 
-  [clientInput, scopeInput].forEach((input) => {
-    input.addEventListener("input", () => {
-      if (input === scopeInput) {
-        const service = SERVICES[currentServiceId()];
-        const parsed = parseScope(scopeInput.value, service);
-        if (scopeInput.value !== "" && parsed !== Number(scopeInput.value)) {
-          scopeInput.value = String(parsed);
-        }
+  itemSelect.addEventListener("change", () => {
+    render();
+    queueSave();
+  });
+
+  clientInput.addEventListener("input", () => {
+    render();
+    queueSave();
+  });
+
+  quantityInput.addEventListener("input", () => {
+    const parsed = parseQuantity(quantityInput.value);
+    if (quantityInput.value !== "" && parsed !== Number(quantityInput.value)) {
+      quantityInput.value = String(parsed);
+    }
+    render();
+    queueSave();
+  });
+
+  quantityInput.addEventListener("change", () => {
+    quantityInput.value = String(parseQuantity(quantityInput.value));
+    render();
+    queueSave();
+  });
+
+  if (hoursInput) {
+    hoursInput.addEventListener("input", () => {
+      const parsed = parseHours(hoursInput.value);
+      if (hoursInput.value !== "" && parsed !== Number(hoursInput.value)) {
+        hoursInput.value = String(parsed);
       }
       render();
       queueSave();
     });
-  });
 
-  finishSelect.addEventListener("change", () => {
-    render();
-    queueSave();
-  });
+    hoursInput.addEventListener("change", () => {
+      hoursInput.value = String(parseHours(hoursInput.value));
+      render();
+      queueSave();
+    });
+  }
+
+  if (planSelect) {
+    planSelect.addEventListener("change", () => {
+      render();
+      queueSave();
+    });
+  }
 
   extrasBox.addEventListener("change", () => {
     render();
@@ -638,11 +1287,10 @@
       restoring = true;
       form.reset();
       restoring = false;
-      setServiceShape(SERVICES.site, true);
-      finishSelect.value = "profissional";
+      setDefaults();
       render();
       saveState();
-      setStatus("padrão restaurado.");
+      setStatus("tabela restaurada.");
     });
   }
 
@@ -653,11 +1301,8 @@
     closeToken += 1;
 
     const saved = readState();
-    if (saved) {
-      applyState(saved);
-    } else {
-      const service = SERVICES[currentServiceId()];
-      setServiceShape(service, true);
+    if (!saved || !applyState(saved)) {
+      setDefaults();
       stateUpdatedAt = 0;
     }
 
@@ -713,13 +1358,10 @@
 
   window.MetierEstimate = { open, close, isOpen };
 
+  populateCategories();
   const saved = readState();
-  if (saved) applyState(saved);
-
-  if (!scopeInput.value) {
-    setServiceShape(SERVICES[currentServiceId()], true);
-  } else {
-    setServiceShape(SERVICES[currentServiceId()], false);
+  if (!saved || !applyState(saved)) {
+    setDefaults();
   }
 
   render();

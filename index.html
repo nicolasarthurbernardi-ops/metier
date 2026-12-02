@@ -36,7 +36,7 @@
   <link rel="dns-prefetch" href="//widget.sndcdn.com" />
   <link rel="dns-prefetch" href="//i1.sndcdn.com" />
   <link rel="dns-prefetch" href="//dwt.soundcloud.com" />
-  <link rel="stylesheet" href="styles.css?v=metier34" />
+  <link rel="stylesheet" href="styles.css?v=metier35" />
   <script src="members.js?v=metier3"></script>
   <script>
     (function () {
@@ -534,10 +534,11 @@
 
           <div class="studio__group">
             <span class="studio__label">modelo</span>
-            <div class="studio__segment" role="group" aria-label="modelo do post">
+            <div class="studio__segment studio__segment--four" role="group" aria-label="modelo do post">
               <button class="studio__segment-btn is-active" type="button" data-studio-model="servico" aria-pressed="true">serviço</button>
               <button class="studio__segment-btn" type="button" data-studio-model="capa" aria-pressed="false">capa</button>
               <button class="studio__segment-btn" type="button" data-studio-model="cartaz" aria-pressed="false">cartaz</button>
+              <button class="studio__segment-btn" type="button" data-studio-model="frase" aria-pressed="false">frase</button>
             </div>
           </div>
 
@@ -553,8 +554,77 @@
               <button class="studio__theme" type="button" data-studio-theme="gelo" aria-pressed="false">
                 <span class="studio__swatch" style="--swatch: #a6bed4" aria-hidden="true"></span>gelo
               </button>
+              <button class="studio__theme" type="button" data-studio-theme="areia" aria-pressed="false">
+                <span class="studio__swatch" style="--swatch: #efe7da" aria-hidden="true"></span>areia
+              </button>
+              <button class="studio__theme" type="button" data-studio-theme="vinho" aria-pressed="false">
+                <span class="studio__swatch" style="--swatch: #2a0b0e" aria-hidden="true"></span>vinho
+              </button>
+              <button class="studio__theme" type="button" data-studio-theme="floresta" aria-pressed="false">
+                <span class="studio__swatch" style="--swatch: #04100c" aria-hidden="true"></span>floresta
+              </button>
+              <button class="studio__theme" type="button" data-studio-theme="cobalto" aria-pressed="false">
+                <span class="studio__swatch" style="--swatch: #040a18" aria-hidden="true"></span>cobalto
+              </button>
+              <button class="studio__theme" type="button" data-studio-theme="solar" aria-pressed="false">
+                <span class="studio__swatch" style="--swatch: #f5c84b" aria-hidden="true"></span>solar
+              </button>
+              <button class="studio__theme" type="button" data-studio-theme="grafite" aria-pressed="false">
+                <span class="studio__swatch" style="--swatch: #2a2c2e" aria-hidden="true"></span>grafite
+              </button>
             </div>
           </div>
+
+          <div class="studio__row">
+            <label class="studio__field">
+              <span>fundo</span>
+              <span class="studio__select-wrap">
+                <select id="studioBackground">
+                  <option value="auto">automático</option>
+                  <option value="grid">grade</option>
+                  <option value="aurora">aurora</option>
+                  <option value="halo">halo</option>
+                  <option value="waves">ondas</option>
+                  <option value="blocks">blocos</option>
+                  <option value="paper">papel</option>
+                  <option value="clean">limpo</option>
+                </select>
+              </span>
+            </label>
+            <label class="studio__field">
+              <span>tipografia</span>
+              <span class="studio__select-wrap">
+                <select id="studioFont">
+                  <option value="archivo">archivo</option>
+                  <option value="editorial">editorial</option>
+                  <option value="impacto">impacto</option>
+                  <option value="mono">mono</option>
+                </select>
+              </span>
+            </label>
+          </div>
+
+          <div class="studio__row">
+            <label class="studio__field">
+              <span>impacto</span>
+              <span class="studio__select-wrap">
+                <select id="studioImpact">
+                  <option value="sutil">sutil</option>
+                  <option value="equilibrado">equilibrado</option>
+                  <option value="forte">forte</option>
+                </select>
+              </span>
+            </label>
+            <div class="studio__field">
+              <span>destaque</span>
+              <span class="studio__color-wrap">
+                <input id="studioAccent" type="color" value="#cfdae5" aria-label="cor de destaque" />
+                <button class="studio__color-auto" id="studioAccentAuto" type="button">auto</button>
+              </span>
+            </div>
+          </div>
+
+          <button class="studio__surprise" id="studioSurprise" type="button">surpreenda-me · nova direção</button>
 
           <label class="studio__field">
             <span>serviço</span>
@@ -567,6 +637,12 @@
             <span>título</span>
             <input id="studioTitleInput" type="text" maxlength="64" autocomplete="off" spellcheck="false" />
           </label>
+
+          <div class="studio__ai">
+            <button class="studio__ai-btn" id="studioAi" type="button">frases com ia</button>
+            <span class="studio__ai-status" id="studioAiStatus">5 manchetes de atenção</span>
+          </div>
+          <div class="studio__suggestions" id="studioSuggestions" hidden></div>
 
           <label class="studio__field">
             <span>texto</span>
@@ -602,7 +678,7 @@
           </div>
 
           <button class="studio__reset" id="studioReset" type="button">restaurar padrão</button>
-          <p class="studio__private">tudo é gerado no seu navegador. nenhum arquivo é enviado.</p>
+          <p class="studio__private">imagens e vídeos são gerados no navegador. as frases com ia enviam apenas o texto do briefing.</p>
         </aside>
 
         <section class="studio__stage" aria-label="prévia">
@@ -901,7 +977,7 @@
           <h2 class="studio__title" id="estimateTitle">metier · orçamento</h2>
         </div>
         <div class="studio__actions">
-          <span class="studio__size" id="estimateBadge">estimativa</span>
+          <span class="studio__size" id="estimateBadge">tabela</span>
           <button class="studio__close" id="estimateClose" type="button" aria-label="fechar orçamento">×</button>
         </div>
       </header>
@@ -910,7 +986,7 @@
         <aside class="estimate__form-col" aria-label="dados do orçamento">
           <form class="estimate__form" id="estimateForm" novalidate>
             <div class="estimate__form-head">
-              <p class="clients__eyebrow">calculadora de preço</p>
+              <p class="clients__eyebrow">tabela de referência</p>
               <button class="clients__cancel" id="estimateReset" type="button">restaurar</button>
             </div>
 
@@ -920,57 +996,54 @@
             </label>
 
             <label class="estimate__field">
-              <span>serviço</span>
+              <span>categoria</span>
               <span class="estimate__select-wrap">
-                <select id="estimateService">
-                  <option value="site">site institucional</option>
-                  <option value="landing">landing page</option>
-                  <option value="loja">loja virtual</option>
-                  <option value="identidade">identidade visual</option>
-                  <option value="social">social media</option>
-                  <option value="trafego">tráfego pago</option>
-                  <option value="sistema">sistema / agendamento</option>
-                  <option value="video">edição de vídeo</option>
-                  <option value="design">design gráfico</option>
+                <select id="estimateCategory"></select>
+              </span>
+            </label>
+
+            <label class="estimate__field">
+              <span>modelo</span>
+              <span class="estimate__select-wrap">
+                <select id="estimateItem"></select>
+              </span>
+            </label>
+
+            <div class="estimate__row" id="estimateRow">
+              <label class="estimate__field">
+                <span>quantidade</span>
+                <input id="estimateQuantity" type="number" inputmode="numeric" min="1" max="20" step="1" value="1" />
+              </label>
+              <label class="estimate__field" id="estimateHoursField" hidden>
+                <span>horas extras <small>R$ 100/h</small></span>
+                <input id="estimateHours" type="number" inputmode="numeric" min="0" max="99" step="1" value="0" />
+              </label>
+            </div>
+
+            <label class="estimate__field" id="estimatePlanField">
+              <span>manutenção mensal <small>opcional</small></span>
+              <span class="estimate__select-wrap">
+                <select id="estimatePlan">
+                  <option value="none">nenhuma</option>
+                  <option value="essencial">essencial — R$ 59/mês</option>
+                  <option value="profissional">profissional — R$ 149/mês</option>
+                  <option value="premium">premium — R$ 299/mês</option>
+                  <option value="growth">growth — R$ 399/mês</option>
                 </select>
               </span>
             </label>
 
-            <div class="estimate__row">
-              <label class="estimate__field">
-                <span id="estimateScopeLabel">escopo</span>
-                <input id="estimateScope" type="number" inputmode="numeric" min="1" max="30" step="1" value="5" />
-              </label>
-              <label class="estimate__field">
-                <span>nível</span>
-                <span class="estimate__select-wrap">
-                  <select id="estimateFinish">
-                    <option value="essencial">essencial</option>
-                    <option value="profissional" selected>profissional</option>
-                    <option value="premium">premium</option>
-                  </select>
-                </span>
-              </label>
-            </div>
-
-            <p class="estimate__scope-hint" id="estimateScopeHint">4 páginas inclusas · cada página extra entra no cálculo.</p>
+            <p class="estimate__scope-hint" id="estimateItemHint">selecione um modelo.</p>
+            <p class="estimate__hint" id="estimateCategoryNote"></p>
 
             <fieldset class="estimate__extras">
-              <legend>extras</legend>
-              <div class="estimate__checks" id="estimateExtras">
-                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="copy" /><span>textos e copy</span></label>
-                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="identidade" /><span>identidade visual</span></label>
-                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="seo" /><span>seo e performance</span></label>
-                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="integracoes" /><span>integrações</span></label>
-                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="fotos" /><span>imagens e tratamento</span></label>
-                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="manutencao" /><span>manutenção 1 mês</span></label>
-                <label class="estimate__check estimate__check--wide"><input type="checkbox" name="estimateExtra" value="urgente" /><span>entrega prioritária <small>+25%</small></span></label>
-              </div>
+              <legend>adicionais</legend>
+              <div class="estimate__checks" id="estimateExtras"></div>
             </fieldset>
 
             <p class="estimate__hint">a estimativa é uma referência. ajuste ao contexto do cliente antes de enviar.</p>
 
-            <button class="estimate__generate" id="estimateGenerate" type="submit">gerar estimativa</button>
+            <button class="estimate__generate" id="estimateGenerate" type="submit">gerar proposta</button>
           </form>
 
           <p class="estimate__private">salvo automaticamente neste navegador e na nuvem da sua conta.</p>
@@ -978,11 +1051,12 @@
 
         <section class="estimate__result-col" aria-label="resultado da estimativa">
           <div class="estimate__summary">
-            <p class="estimate__eyebrow">estimativa de investimento</p>
+            <p class="estimate__eyebrow">investimento</p>
             <p class="estimate__range" id="estimateRange">R$ —</p>
-            <p class="estimate__unit" id="estimateUnit">projeto único</p>
-            <p class="estimate__suggest" id="estimateSuggested">valor sugerido: —</p>
+            <p class="estimate__unit" id="estimateUnit">selecione um modelo</p>
+            <p class="estimate__suggest" id="estimateSuggested">valor de tabela</p>
             <ul class="estimate__breakdown" id="estimateBreakdown"></ul>
+            <ul class="estimate__includes" id="estimateIncludes"></ul>
             <p class="estimate__terms" id="estimateTerms"></p>
           </div>
 
@@ -1030,9 +1104,9 @@
   </noscript>
 
   <script src="app.js?v=metier9"></script>
-  <script src="studio.js?v=metier7"></script>
+  <script src="studio.js?v=metier8"></script>
   <script src="cloud.js?v=metier2"></script>
-  <script src="estimate.js?v=metier1"></script>
+  <script src="estimate.js?v=metier3"></script>
   <script src="clients.js?v=metier4"></script>
   <script src="ideas.js?v=metier4"></script>
   <script src="pwa.js?v=metier3"></script>
