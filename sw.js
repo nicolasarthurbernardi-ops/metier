@@ -3,7 +3,7 @@
    vindo da rede quando ela está disponível; o que já foi visitado fica
    guardado como reserva. */
 
-const VERSION = "metier-app-v1";
+const VERSION = "metier-app-v2";
 const CORE = [
   "./",
   "./index.html",
@@ -25,7 +25,11 @@ const CORE = [
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
   "./assets/apple-touch-icon.png",
-  "./assets/favicon-globe.svg"
+  "./assets/favicon-globe.svg",
+  "./assets/lobby-vorcaro-01.jpg",
+  "./assets/lobby-vorcaro-02.jpg",
+  "./assets/lobby-vorcaro-03.jpg",
+  "./assets/lobby-vorcaro-04.jpg"
 ];
 
 self.addEventListener("install", (event) => {

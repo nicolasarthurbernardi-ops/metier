@@ -31,6 +31,7 @@
 
   const CHAT_STORAGE = "metier.lobby.chat.v1";
   const NAME_STORAGE = "metier.lobby.name.v1";
+  const ALIAS_STORAGE = "metier.lobby.aliases.v1";
   const CLOUD_KEY = "lobby:chat";
   const MAX_MESSAGES = 180;
   const MAX_TEXT = 600;
@@ -85,6 +86,7 @@
   let pushQueued = false;
   let pendingPush = false;
   let alias = readAlias();
+  let aliases = readAliases();
 
   const normalize = (value) => String(value || "").trim().toLowerCase();
 
@@ -102,6 +104,37 @@
       if (alias) window.localStorage.setItem(NAME_STORAGE, alias);
       else window.localStorage.removeItem(NAME_STORAGE);
     } catch (error) {}
+  };
+
+  function readAliases() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(ALIAS_STORAGE) || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  const saveAliases = () => {
+    try {
+      window.localStorage.setItem(ALIAS_STORAGE, JSON.stringify(aliases));
+    } catch (error) {}
+  };
+
+  const mergeAliases = (incoming) => {
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return false;
+    const me = identity();
+    let changed = false;
+    Object.keys(incoming).slice(0, 120).forEach((rawEmail) => {
+      const email = normalize(rawEmail).slice(0, 140);
+      if (!email || email === me.email) return;
+      const name = String(incoming[rawEmail] || "").trim().slice(0, 48);
+      if (!name || aliases[email] === name) return;
+      aliases[email] = name;
+      changed = true;
+    });
+    if (changed) saveAliases();
+    return changed;
   };
 
   const session = () => {
@@ -150,6 +183,15 @@
     if (renameOpen) renameOpen.textContent = alias ? "trocar nome" : "nome na casa";
   };
 
+  const rememberAlias = () => {
+    const me = identity();
+    if (!me.email || !me.fullName) return;
+    if (aliases[me.email] === me.fullName) return;
+    aliases[me.email] = me.fullName;
+    saveAliases();
+    if (cloudEnabled()) void pushChat();
+  };
+
   const openAliasForm = () => {
     if (!aliasForm || !aliasInput) return;
     aliasInput.value = alias;
@@ -172,6 +214,7 @@
       event.preventDefault();
       saveAlias(aliasInput.value);
       applyIdentity();
+      rememberAlias();
       renderChat();
       closeAliasForm();
     });
@@ -337,11 +380,12 @@
       item.className = "lobby__msg";
       const self = Boolean(me.email && message.email === me.email);
       if (self) item.classList.add("is-self");
+      const displayName = aliases[message.email] || message.name;
 
       const avatar = document.createElement("span");
       avatar.className = "lobby__msg-avatar";
       avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = (message.name.charAt(0) || "?").toUpperCase();
+      avatar.textContent = (displayName.charAt(0) || "?").toUpperCase();
 
       const body = document.createElement("div");
       body.className = "lobby__msg-body";
@@ -351,8 +395,8 @@
 
       const name = document.createElement("span");
       name.className = "lobby__msg-name";
-      name.textContent = self ? "você" : message.name.split(/\s+/)[0];
-      name.title = [message.name, message.email].filter(Boolean).join(" · ");
+      name.textContent = self ? "você" : displayName.split(/\s+/)[0];
+      name.title = [displayName, message.email].filter(Boolean).join(" · ");
 
       head.append(name);
 
@@ -407,12 +451,16 @@
 
       const payload = response.row.payload;
       const remote = payload && Array.isArray(payload.messages) ? payload.messages : [];
-      if (!remote.length) return;
+      const aliasesChanged = mergeAliases(payload && payload.aliases);
+      if (!remote.length) {
+        if (aliasesChanged) renderChat();
+        return;
+      }
 
       const before = messages.length;
       mergeMessages(remote);
 
-      if (messages.length !== before || !options.quiet) {
+      if (messages.length !== before || aliasesChanged || !options.quiet) {
         saveLocal();
         renderChat();
       }
@@ -438,14 +486,20 @@
     pushBusy = true;
     pendingPush = false;
 
+    const me = identity();
+    if (me.email && me.fullName && aliases[me.email] !== me.fullName) {
+      aliases[me.email] = me.fullName;
+      saveAliases();
+    }
+
     try {
       // Puxa o que chegou desde a última leitura e envia a conversa unida.
       try {
         const latest = await window.MetierCloud.pull(CLOUD_KEY);
         if (latest.ok && latest.row && latest.row.payload) {
-          const remote = Array.isArray(latest.row.payload.messages)
-            ? latest.row.payload.messages
-            : [];
+          const payload = latest.row.payload;
+          mergeAliases(payload.aliases);
+          const remote = Array.isArray(payload.messages) ? payload.messages : [];
           if (remote.length) {
             mergeMessages(remote);
             saveLocal();
@@ -456,6 +510,7 @@
 
       const response = await window.MetierCloud.push(CLOUD_KEY, {
         messages,
+        aliases,
         updatedAt: Date.now()
       });
 
