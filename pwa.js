@@ -173,14 +173,115 @@
 
   applyState();
 
+  let updateRegistration = null;
+  let updateNotice = null;
+  let refreshing = false;
+  let hadController = false;
+
+  const removeUpdateNotice = () => {
+    if (!updateNotice) return;
+    const node = updateNotice;
+    updateNotice = null;
+    node.classList.remove("is-open");
+    window.setTimeout(() => node.remove(), 260);
+  };
+
+  const showUpdateNotice = () => {
+    if (updateNotice || !document.body) return;
+    const node = document.createElement("div");
+    node.className = "app-update";
+    node.setAttribute("role", "status");
+    node.setAttribute("aria-live", "polite");
+
+    const text = document.createElement("span");
+    text.className = "app-update__text";
+    text.textContent = "nova versão pronta";
+
+    const action = document.createElement("button");
+    action.className = "app-update__action";
+    action.type = "button";
+    action.textContent = "atualizar";
+    action.addEventListener("click", () => {
+      refreshing = true;
+      if (updateRegistration && updateRegistration.waiting) {
+        updateRegistration.waiting.postMessage("metier:skip-waiting");
+      }
+      window.setTimeout(() => window.location.reload(), 160);
+    });
+
+    const close = document.createElement("button");
+    close.className = "app-update__close";
+    close.type = "button";
+    close.setAttribute("aria-label", "lembrar depois");
+    close.textContent = "×";
+    close.addEventListener("click", removeUpdateNotice);
+
+    node.append(text, action, close);
+    document.body.append(node);
+    void node.offsetWidth;
+    node.classList.add("is-open");
+    updateNotice = node;
+    window.setTimeout(() => {
+      if (updateNotice === node) removeUpdateNotice();
+    }, 18000);
+  };
+
+  const checkForUpdate = () => {
+    if (!updateRegistration) return Promise.resolve(false);
+    return updateRegistration
+      .update()
+      .then(() => true)
+      .catch(() => false);
+  };
+
   if ("serviceWorker" in navigator && (window.isSecureContext || location.hostname === "localhost")) {
     window.addEventListener("load", () => {
+      hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker
         .register("sw.js", { scope: "./", updateViaCache: "none" })
         .then((registration) => {
+          updateRegistration = registration;
+
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            showUpdateNotice();
+          }
+
+          registration.addEventListener("updatefound", () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener("statechange", () => {
+              if (
+                worker.state === "installed" &&
+                (registration.active || navigator.serviceWorker.controller)
+              ) {
+                showUpdateNotice();
+              }
+            });
+          });
+
           window.setTimeout(() => registration.update().catch(() => {}), 1500);
         })
         .catch(() => {});
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
+        if (!refreshing) showUpdateNotice();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          if (updateRegistration) updateRegistration.update().catch(() => {});
+        }
+      });
+
+      window.setInterval(() => {
+        if (document.visibilityState === "visible" && updateRegistration) {
+          updateRegistration.update().catch(() => {});
+        }
+      }, 30 * 60 * 1000);
     });
   }
 
@@ -189,6 +290,7 @@
     close: closeSheet,
     isStandalone,
     isIOS,
-    isAndroid
+    isAndroid,
+    update: checkForUpdate
   };
 })();
