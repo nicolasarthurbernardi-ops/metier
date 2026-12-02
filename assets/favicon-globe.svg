@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="metier">
+  <rect width="64" height="64" rx="15" fill="#030303"/>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="none" stroke="#a6bed4" stroke-opacity=".38"/>
+  <g fill="none" stroke="#f5f5f5" stroke-width="2.6" stroke-linecap="round">
+    <circle cx="32" cy="32" r="19"/>
+    <ellipse cx="32" cy="32" rx="8.2" ry="19" stroke="#cfdde8" stroke-opacity=".9"/>
+    <path d="M13 32h38" stroke="#cfdde8" stroke-opacity=".65"/>
+  </g>
+  <g fill="#f5f5f5">
+    <circle cx="32" cy="9" r="1.4"/>
+    <circle cx="55" cy="32" r="1.4"/>
+    <circle cx="32" cy="55" r="1.4"/>
+    <circle cx="9" cy="32" r="1.4"/>
+  </g>
+</svg>
