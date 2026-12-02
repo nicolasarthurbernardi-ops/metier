@@ -39,6 +39,8 @@
   const themeButtons = Array.from(studio.querySelectorAll("[data-studio-theme]"));
 
   const STORAGE = "metier.studio.v1";
+  const IMAGE_STORAGE = "metier.studio.images.v1";
+  const IMAGE_LIMIT = 2600000;
   const DEFAULT_STATUS = "imagem png · vídeo mp4 6s · sem áudio";
   const VIDEO_MS = 6000;
   const VIDEO_BITRATE = 9000000;
@@ -253,6 +255,93 @@
   const setProgress = (value) => {
     if (!progressBar) return;
     progressBar.style.width = `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
+  };
+
+  const readStoredImages = () => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(IMAGE_STORAGE) || "null");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (error) {
+      return {};
+    }
+  };
+
+  const writeStoredImages = (images) => {
+    try {
+      const raw = JSON.stringify(images);
+      if (raw.length > IMAGE_LIMIT) return false;
+      window.localStorage.setItem(IMAGE_STORAGE, raw);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const storeImage = (slot, data, name) => {
+    const images = readStoredImages();
+    if (!data) delete images[slot];
+    else images[slot] = { data, name: String(name || "").slice(0, 80) };
+
+    const saved = writeStoredImages(images);
+    if (!saved) {
+      delete images[slot];
+      writeStoredImages(images);
+    }
+    return saved;
+  };
+
+  const clearStoredImages = () => {
+    try {
+      window.localStorage.removeItem(IMAGE_STORAGE);
+    } catch (error) {}
+  };
+
+  const compressImage = (image, slot) => {
+    const sourceW = image.naturalWidth || image.width;
+    const sourceH = image.naturalHeight || image.height;
+    if (!sourceW || !sourceH) return "";
+
+    const max = slot === "logo" ? 900 : 1400;
+    const scale = Math.min(1, max / Math.max(sourceW, sourceH));
+    const surface = document.createElement("canvas");
+    surface.width = Math.max(1, Math.round(sourceW * scale));
+    surface.height = Math.max(1, Math.round(sourceH * scale));
+
+    const paint = surface.getContext("2d");
+    if (!paint) return "";
+    paint.drawImage(image, 0, 0, surface.width, surface.height);
+
+    try {
+      return surface.toDataURL("image/webp", 0.84);
+    } catch (error) {
+      return "";
+    }
+  };
+
+  const restoreStoredImages = () => {
+    const images = readStoredImages();
+    [
+      ["logo", "logoImage", logoName, logoClear],
+      ["bg", "bgImage", bgName, bgClear]
+    ].forEach(([slot, key, nameNode, clearNode]) => {
+      const item = images[slot];
+      if (!item || typeof item.data !== "string") return;
+      if (item.data.indexOf("data:image/") !== 0) return;
+
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => {
+        state[key] = image;
+        if (nameNode) {
+          const label = item.name || "imagem salva";
+          nameNode.textContent = label;
+          nameNode.title = label;
+        }
+        if (clearNode) clearNode.hidden = false;
+        requestRender();
+      };
+      image.src = item.data;
+    });
   };
 
   const setRecording = (active) => {
@@ -523,6 +612,7 @@
 
   const reset = () => {
     state = Object.assign({}, DEFAULTS, { logoImage: null, bgImage: null });
+    clearStoredImages();
     if (logoInput) logoInput.value = "";
     if (bgInput) bgInput.value = "";
     if (logoName) logoName.textContent = "nenhum";
@@ -707,9 +797,18 @@
         nameNode.title = file.name;
       }
       if (clearNode) clearNode.hidden = false;
+
+      const slot = key === "logoImage" ? "logo" : "bg";
+      const data = compressImage(image, slot);
       URL.revokeObjectURL(url);
+      const saved = Boolean(data) && storeImage(slot, data, file.name);
       requestRender();
-      setStatus("imagem carregada · nada saiu do navegador.");
+      setStatus(
+        saved
+          ? "imagem carregada · salva neste navegador."
+          : "imagem carregada · não foi possível salvar.",
+        !saved
+      );
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
@@ -781,6 +880,7 @@
   if (logoClear) {
     logoClear.addEventListener("click", () => {
       state.logoImage = null;
+      storeImage("logo", "", "");
       if (logoName) logoName.textContent = "nenhum";
       logoClear.hidden = true;
       requestRender();
@@ -790,6 +890,7 @@
   if (bgClear) {
     bgClear.addEventListener("click", () => {
       state.bgImage = null;
+      storeImage("bg", "", "");
       if (bgName) bgName.textContent = "nenhum";
       bgClear.hidden = true;
       requestRender();
@@ -1568,6 +1669,7 @@
   }
 
   loadState();
+  restoreStoredImages();
   syncControls();
   render(0, false);
   setStatus(DEFAULT_STATUS);
