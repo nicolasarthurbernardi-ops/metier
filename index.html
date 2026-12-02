@@ -2,9 +2,15 @@
 <html lang="en" class="no-js">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#030303" />
   <meta name="color-scheme" content="dark" />
+  <meta name="application-name" content="metier" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="metier" />
+  <meta name="format-detection" content="telephone=no" />
   <title>metier</title>
   <meta name="description" content="metier. A private house. By invitation only." />
   <link rel="canonical" href="./" />
@@ -20,7 +26,9 @@
   <meta name="twitter:description" content="A private house. By invitation only." />
   <meta name="twitter:image" content="assets/film-cold.jpg" />
   <link rel="icon" href="assets/favicon-globe.svg?v=metier5" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="preload" href="assets/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preconnect" href="https://w.soundcloud.com" />
   <link rel="preconnect" href="https://api-widget.soundcloud.com" crossorigin />
@@ -28,7 +36,7 @@
   <link rel="dns-prefetch" href="//widget.sndcdn.com" />
   <link rel="dns-prefetch" href="//i1.sndcdn.com" />
   <link rel="dns-prefetch" href="//dwt.soundcloud.com" />
-  <link rel="stylesheet" href="styles.css?v=metier26" />
+  <link rel="stylesheet" href="styles.css?v=metier34" />
   <script src="members.js?v=metier3"></script>
   <script>
     (function () {
@@ -55,12 +63,6 @@
   <a class="skip-link" href="#end">Skip to end</a>
 
   <div class="grain" aria-hidden="true"></div>
-
-  <div class="film" aria-hidden="true">
-    <div class="film__image"></div>
-    <div class="film__veil"></div>
-    <div class="film__vignette"></div>
-  </div>
 
   <div class="cursor is-hidden" id="cursor" aria-hidden="true">
     <span class="cursor__dot"></span>
@@ -99,7 +101,6 @@
     <main>
       <section class="hero" id="top" aria-label="metier">
         <div class="hero__stage">
-          <div class="hero__film" aria-hidden="true"></div>
           <h1 class="hero__name" aria-label="metier">
             <span class="hero__fill" aria-hidden="true">
               <span class="hero__video">
@@ -204,6 +205,17 @@
       <span class="panel__brand" aria-hidden="true">m</span>
 
       <nav class="panel__nav" role="tablist" aria-orientation="vertical" aria-label="Categorias do painel">
+        <button class="panel__tab panel__tab--lobby" id="panelTabLobby" type="button" role="tab" aria-selected="false" aria-controls="lobby">
+          <span class="panel__tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.6 12.2V8.6A2.6 2.6 0 0 1 7.2 6h9.6a2.6 2.6 0 0 1 2.6 2.6v3.6"></path>
+              <path d="M3 12.8a1.9 1.9 0 0 1 3.8 0v2.4h10.4v-2.4a1.9 1.9 0 0 1 3.8 0V19H3v-6.2Z"></path>
+              <path d="M6.6 19v1.3M17.4 19v1.3"></path>
+            </svg>
+          </span>
+          <span class="panel__tab-label">lobby</span>
+        </button>
+
         <button class="panel__tab is-active" id="panelTabSet" data-panel-tab="set" type="button" role="tab" aria-selected="true" aria-controls="panelViewSet">
           <span class="panel__tab-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -235,6 +247,16 @@
             </svg>
           </span>
           <span class="panel__tab-label">leads</span>
+        </button>
+
+        <button class="panel__tab panel__tab--estimate" id="panelTabEstimate" type="button" role="tab" aria-selected="false" aria-controls="estimate">
+          <span class="panel__tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.4 3.4H20v7.6l-8.9 8.9a1.9 1.9 0 0 1-2.7 0l-4.9-4.9a1.9 1.9 0 0 1 0-2.7l8.9-8.9Z"></path>
+              <circle cx="16.3" cy="7.2" r="1.35"></circle>
+            </svg>
+          </span>
+          <span class="panel__tab-label">orçar</span>
         </button>
 
         <button class="panel__tab panel__tab--studio" id="panelTabStudio" type="button" role="tab" aria-selected="false" aria-controls="studio">
@@ -273,6 +295,13 @@
       <div class="panel__rail-foot">
         <span class="panel__rail-caption">cargo</span>
         <span class="panel__rail-role" id="panelRoleBadge">—</span>
+        <button class="panel__signout" id="panelSignOut" type="button" aria-label="sair da conta" title="sair da conta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 8.2V6.5a1.8 1.8 0 0 0-1.8-1.8H6.3a1.8 1.8 0 0 0-1.8 1.8v11a1.8 1.8 0 0 0 1.8 1.8h6.4a1.8 1.8 0 0 0 1.8-1.8v-1.7"></path>
+            <path d="M10.8 12h9.2"></path>
+            <path d="m17.2 9.2 2.8 2.8-2.8 2.8"></path>
+          </svg>
+        </button>
       </div>
     </aside>
 
@@ -282,7 +311,16 @@
           <p class="panel__eyebrow">metier · private house</p>
           <h2 class="panel__title" id="panelTitle">painel</h2>
         </div>
-        <button class="panel__close" id="panelClose" type="button" aria-label="recolher painel">×</button>
+        <div class="panel__head-actions">
+          <button class="panel__install" type="button" data-install-app aria-label="instalar metier como aplicativo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5v10.5"></path>
+              <path d="m8.2 10.5 3.8 3.8 3.8-3.8"></path>
+              <path d="M5.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h9.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"></path>
+            </svg>
+          </button>
+          <button class="panel__close" id="panelClose" type="button" aria-label="recolher painel">×</button>
+        </div>
       </header>
 
       <div class="panel__body">
@@ -318,6 +356,110 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div class="lobby" id="lobby" role="dialog" aria-modal="false" aria-labelledby="lobbyTitle" hidden>
+    <div class="lobby__window">
+      <header class="studio__head">
+        <div class="studio__heading">
+          <span class="studio__pulse" aria-hidden="true"></span>
+          <h2 class="studio__title" id="lobbyTitle">metier · lobby</h2>
+        </div>
+        <div class="studio__actions">
+          <button class="studio__install" type="button" data-install-app aria-label="instalar metier como aplicativo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5v10.5"></path>
+              <path d="m8.2 10.5 3.8 3.8 3.8-3.8"></path>
+              <path d="M5.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h9.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"></path>
+            </svg>
+            <span>instalar app</span>
+          </button>
+          <span class="studio__size">private house</span>
+          <button class="studio__close" id="lobbyClose" type="button" aria-label="fechar lobby">×</button>
+        </div>
+      </header>
+
+      <div class="lobby__body">
+        <main class="lobby__main" id="lobbyMain">
+          <div class="lobby__intro">
+            <p class="lobby__eyebrow">a casa está aberta</p>
+            <h2 class="lobby__title">bem-vindo, <em id="lobbyName">membro</em>.</h2>
+            <p class="lobby__meta">
+              <span id="lobbyDate">—</span>
+              <span id="lobbyRole">cargo · membro</span>
+              <button class="lobby__rename" id="lobbyRenameOpen" type="button">nome na casa</button>
+            </p>
+            <form class="lobby__alias" id="lobbyAliasForm" hidden>
+              <label class="sr-only" for="lobbyAliasInput">nome na casa</label>
+              <input class="lobby__alias-input" id="lobbyAliasInput" type="text" maxlength="28" placeholder="como a casa chama você" autocomplete="off" />
+              <button class="lobby__alias-save" type="submit">salvar</button>
+              <button class="lobby__alias-cancel" id="lobbyAliasCancel" type="button">cancelar</button>
+            </form>
+          </div>
+
+          <section class="lobby__quote-card" aria-label="palavras da casa">
+            <div class="lobby__quote-top">
+              <span class="lobby__label">palavras da casa</span>
+              <div class="lobby__langs" role="group" aria-label="idioma das frases">
+                <button class="lobby__lang is-active" type="button" data-lobby-lang="pt" aria-pressed="true">pt</button>
+                <button class="lobby__lang" type="button" data-lobby-lang="fr" aria-pressed="false">fr</button>
+                <button class="lobby__lang" type="button" data-lobby-lang="it" aria-pressed="false">it</button>
+              </div>
+            </div>
+            <blockquote class="lobby__quote" id="lobbyQuote">A elegância começa onde a pressa termina.</blockquote>
+            <div class="lobby__quote-foot">
+              <span id="lobbyQuoteCount">01 / 03</span>
+              <button class="lobby__quote-next" id="lobbyQuoteNext" type="button">próxima <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+
+          <section class="lobby__gallery" aria-label="arquivo da casa">
+            <div class="lobby__gallery-head">
+              <span class="lobby__label">arquivo · daniel vorcaro</span>
+              <span>preto e branco</span>
+            </div>
+            <div class="lobby__photos">
+              <figure class="lobby__photo lobby__photo--lead">
+                <img src="assets/lobby-vorcaro-01.jpg" alt="retrato de Daniel Vorcaro em preto e branco, capa de jornal" loading="eager" decoding="async" />
+                <figcaption>capa · ambição</figcaption>
+              </figure>
+              <figure class="lobby__photo lobby__photo--side">
+                <img src="assets/lobby-vorcaro-02.jpg" alt="colagem em preto e branco com Daniel Vorcaro e encontros da casa" loading="lazy" decoding="async" />
+                <figcaption>encontros · 2019</figcaption>
+              </figure>
+              <figure class="lobby__photo lobby__photo--side">
+                <img src="assets/lobby-vorcaro-04.jpg" alt="retrato de Daniel Vorcaro em preto e branco, de terno" loading="lazy" decoding="async" />
+                <figcaption>retrato · presença</figcaption>
+              </figure>
+            </div>
+          </section>
+        </main>
+
+        <aside class="lobby__chat" aria-label="chat da casa">
+          <header class="lobby__chat-head">
+            <div>
+              <p class="lobby__label">conversa da casa</p>
+              <h3 class="lobby__chat-title">chat interno</h3>
+            </div>
+            <span class="lobby__chat-live" id="lobbyChatLive">entre membros</span>
+          </header>
+
+          <div class="lobby__chat-list" id="lobbyChatList" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+          <form class="lobby__composer" id="lobbyChatForm">
+            <label class="sr-only" for="lobbyChatInput">mensagem para a casa</label>
+            <textarea class="lobby__input" id="lobbyChatInput" rows="2" maxlength="600" placeholder="escreva para a casa..." autocomplete="off"></textarea>
+            <button class="lobby__send" id="lobbyChatSend" type="submit" aria-label="enviar mensagem" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 12h14"></path>
+                <path d="M13.2 6.4 18.8 12l-5.6 5.6"></path>
+              </svg>
+            </button>
+          </form>
+          <p class="lobby__chat-note" id="lobbyChatNote">a conversa fica entre os membros da casa.</p>
+        </aside>
+      </div>
+    </div>
   </div>
 
   <div
@@ -751,6 +893,133 @@
     </div>
   </div>
 
+  <div class="studio estimate" id="estimate" role="dialog" aria-modal="false" aria-labelledby="estimateTitle" hidden>
+    <div class="studio__window">
+      <header class="studio__head">
+        <div class="studio__heading">
+          <span class="studio__pulse" aria-hidden="true"></span>
+          <h2 class="studio__title" id="estimateTitle">metier · orçamento</h2>
+        </div>
+        <div class="studio__actions">
+          <span class="studio__size" id="estimateBadge">estimativa</span>
+          <button class="studio__close" id="estimateClose" type="button" aria-label="fechar orçamento">×</button>
+        </div>
+      </header>
+
+      <div class="estimate__body">
+        <aside class="estimate__form-col" aria-label="dados do orçamento">
+          <form class="estimate__form" id="estimateForm" novalidate>
+            <div class="estimate__form-head">
+              <p class="clients__eyebrow">calculadora de preço</p>
+              <button class="clients__cancel" id="estimateReset" type="button">restaurar</button>
+            </div>
+
+            <label class="estimate__field">
+              <span>cliente <small>opcional</small></span>
+              <input id="estimateClient" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="nome da empresa" />
+            </label>
+
+            <label class="estimate__field">
+              <span>serviço</span>
+              <span class="estimate__select-wrap">
+                <select id="estimateService">
+                  <option value="site">site institucional</option>
+                  <option value="landing">landing page</option>
+                  <option value="loja">loja virtual</option>
+                  <option value="identidade">identidade visual</option>
+                  <option value="social">social media</option>
+                  <option value="trafego">tráfego pago</option>
+                  <option value="sistema">sistema / agendamento</option>
+                  <option value="video">edição de vídeo</option>
+                  <option value="design">design gráfico</option>
+                </select>
+              </span>
+            </label>
+
+            <div class="estimate__row">
+              <label class="estimate__field">
+                <span id="estimateScopeLabel">escopo</span>
+                <input id="estimateScope" type="number" inputmode="numeric" min="1" max="30" step="1" value="5" />
+              </label>
+              <label class="estimate__field">
+                <span>nível</span>
+                <span class="estimate__select-wrap">
+                  <select id="estimateFinish">
+                    <option value="essencial">essencial</option>
+                    <option value="profissional" selected>profissional</option>
+                    <option value="premium">premium</option>
+                  </select>
+                </span>
+              </label>
+            </div>
+
+            <p class="estimate__scope-hint" id="estimateScopeHint">4 páginas inclusas · cada página extra entra no cálculo.</p>
+
+            <fieldset class="estimate__extras">
+              <legend>extras</legend>
+              <div class="estimate__checks" id="estimateExtras">
+                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="copy" /><span>textos e copy</span></label>
+                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="identidade" /><span>identidade visual</span></label>
+                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="seo" /><span>seo e performance</span></label>
+                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="integracoes" /><span>integrações</span></label>
+                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="fotos" /><span>imagens e tratamento</span></label>
+                <label class="estimate__check"><input type="checkbox" name="estimateExtra" value="manutencao" /><span>manutenção 1 mês</span></label>
+                <label class="estimate__check estimate__check--wide"><input type="checkbox" name="estimateExtra" value="urgente" /><span>entrega prioritária <small>+25%</small></span></label>
+              </div>
+            </fieldset>
+
+            <p class="estimate__hint">a estimativa é uma referência. ajuste ao contexto do cliente antes de enviar.</p>
+
+            <button class="estimate__generate" id="estimateGenerate" type="submit">gerar estimativa</button>
+          </form>
+
+          <p class="estimate__private">salvo automaticamente neste navegador e na nuvem da sua conta.</p>
+        </aside>
+
+        <section class="estimate__result-col" aria-label="resultado da estimativa">
+          <div class="estimate__summary">
+            <p class="estimate__eyebrow">estimativa de investimento</p>
+            <p class="estimate__range" id="estimateRange">R$ —</p>
+            <p class="estimate__unit" id="estimateUnit">projeto único</p>
+            <p class="estimate__suggest" id="estimateSuggested">valor sugerido: —</p>
+            <ul class="estimate__breakdown" id="estimateBreakdown"></ul>
+            <p class="estimate__terms" id="estimateTerms"></p>
+          </div>
+
+          <div class="estimate__proposal">
+            <div class="estimate__proposal-head">
+              <span>proposta para whatsapp</span>
+              <button class="estimate__copy" id="estimateCopy" type="button">copiar</button>
+            </div>
+            <div class="estimate__proposal-text" id="estimateProposalText" data-placeholder="a proposta aparece aqui."></div>
+          </div>
+
+          <p class="estimate__status" id="estimateStatus" role="status" aria-live="polite"></p>
+          <p class="estimate__note" id="estimateNote"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="install" id="installSheet" hidden>
+    <button class="install__scrim" id="installScrim" type="button" aria-label="fechar instalação"></button>
+    <div class="install__card" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+      <p class="install__eyebrow">metier · aplicativo</p>
+      <h2 class="install__title" id="installTitle">leve a casa com você.</h2>
+      <p class="install__copy" id="installCopy">O metier abre em tela cheia, com ícone próprio e a sua sessão guardada.</p>
+      <ol class="install__steps" id="installSteps">
+        <li>Toque em Compartilhar.</li>
+        <li>Escolha “Adicionar à Tela de Início”.</li>
+        <li>Confirme em “Adicionar”.</li>
+      </ol>
+      <div class="install__actions">
+        <button class="install__primary" id="installAction" type="button" hidden>instalar agora</button>
+        <button class="install__ghost" id="installDismiss" type="button">agora não</button>
+      </div>
+      <p class="install__note">iphone · ipad · android · computador</p>
+    </div>
+  </div>
+
   <div class="member-gate" id="memberGate" role="alertdialog" aria-modal="true" aria-labelledby="memberGateText">
     <p class="member-gate__text" id="memberGateText">você não tem permissão</p>
     <button class="member-gate__out" id="memberGateSignOut" type="button">sair</button>
@@ -760,12 +1029,15 @@
     <div class="noscript">metier is a private house. Enable JavaScript for the film and soundtrack.</div>
   </noscript>
 
-  <script src="app.js?v=metier7"></script>
+  <script src="app.js?v=metier9"></script>
   <script src="studio.js?v=metier7"></script>
   <script src="cloud.js?v=metier2"></script>
+  <script src="estimate.js?v=metier1"></script>
   <script src="clients.js?v=metier4"></script>
   <script src="ideas.js?v=metier4"></script>
-  <script src="roles.js?v=metier8"></script>
-  <script src="auth.js?v=metier7" defer></script>
+  <script src="pwa.js?v=metier3"></script>
+  <script src="lobby.js?v=metier3"></script>
+  <script src="roles.js?v=metier12"></script>
+  <script src="auth.js?v=metier8" defer></script>
 </body>
 </html>

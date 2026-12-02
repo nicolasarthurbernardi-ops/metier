@@ -427,6 +427,7 @@
   /* ——— soundtrack ———————————————————————————————— */
 
   function initSound() {
+    const START_AT_MS = 6000;
     const dock = $("#soundtrack");
     const toggle = $("#soundToggle");
     const panel = $("#soundtrackPanel");
@@ -472,6 +473,17 @@
     let lastProgressAt = 0;
     let audibleAfter = 0;
     let awaitingTop = false;
+    let startSeeked = false;
+
+    const seekToStart = () => {
+      if (startSeeked || !widget || !widgetReady) return;
+      startSeeked = true;
+      try {
+        widget.seekTo(START_AT_MS);
+      } catch (error) {
+        /* widget ainda não aceita seek */
+      }
+    };
 
     const clearAudioRetry = () => {
       window.clearTimeout(audioRetryTimer);
@@ -624,6 +636,7 @@
       widget.bind(window.SC.Widget.Events.READY, () => {
         widgetReady = true;
         widget.setVolume(volumeLevel);
+        seekToStart();
         if (wanted) {
           widget.play();
           scheduleAudioRetry(1600);
@@ -633,6 +646,7 @@
       });
       widget.bind(window.SC.Widget.Events.PLAY, (data) => {
         if (priming) return;
+        seekToStart();
         setPlaying(true);
         if (data && Number(data.currentPosition) > 40) {
           markAudible();
@@ -648,6 +662,7 @@
           if (position > 50) primed = true;
           return;
         }
+        seekToStart();
         if (wanted) setPlaying(true);
         if (awaitingTop) {
           if (Date.now() < audibleAfter) return;
@@ -661,12 +676,14 @@
       });
       widget.bind(window.SC.Widget.Events.FINISH, () => {
         wanted = false;
+        startSeeked = false;
         stopPrime();
         clearAudioRetry();
         setPlaying(false);
       });
       widget.bind(window.SC.Widget.Events.ERROR, () => {
         wanted = false;
+        startSeeked = false;
         stopPrime();
         clearAudioRetry();
         setPlaying(false);
@@ -681,6 +698,7 @@
       audioRetries = 0;
       bindWidget();
       if (!widget) return;
+      seekToStart();
       if (priming) {
         stopPrime();
         widget.setVolume(volumeLevel);
@@ -733,7 +751,8 @@
       awaitingTop = true;
       audibleAfter = Date.now() + 250;
       widget.pause();
-      widget.seekTo(0);
+      startSeeked = true;
+      widget.seekTo(START_AT_MS);
       widget.setVolume(volumeLevel);
       widget.play();
       scheduleAudioRetry(1600);
@@ -896,13 +915,9 @@
       const rect = hero.getBoundingClientRect();
       const span = Math.max(1, hero.offsetHeight - height);
       const progress = clamp(-rect.top / span, 0, 1);
-      const film = smoothstep(0.36, 0.6, progress);
-      const exit = smoothstep(0.3, 0.98, clamp(rect.bottom / height, 0, 1));
       const ui = 1 - smoothstep(0.08, 0.3, progress);
 
       hero.style.setProperty("--hero-p", progress.toFixed(4));
-      hero.style.setProperty("--hero-film", film.toFixed(4));
-      hero.style.setProperty("--hero-exit", exit.toFixed(4));
       hero.style.setProperty("--hero-ui", ui.toFixed(4));
 
       if (footer) {

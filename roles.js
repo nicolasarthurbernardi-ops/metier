@@ -10,6 +10,7 @@
 
   const openButton = document.getElementById("openPanel");
   const closeButton = document.getElementById("panelClose");
+  const signOutButton = document.getElementById("panelSignOut");
   const tabs = Array.from(panel.querySelectorAll("[data-panel-tab]"));
   const views = Array.from(panel.querySelectorAll("[data-panel-view]"));
   const form = document.getElementById("roleForm");
@@ -29,6 +30,8 @@
   const trackerLoadingText = document.getElementById("trackerLoadingText");
   const trackerExternal = document.getElementById("trackerExternal");
   const trackerClose = document.getElementById("trackerClose");
+  const lobbyTab = document.getElementById("panelTabLobby");
+  const estimateTab = document.getElementById("panelTabEstimate");
   const studioTab = document.getElementById("panelTabStudio");
   const clientsTab = document.getElementById("panelTabClients");
   const ideasTab = document.getElementById("panelTabIdeas");
@@ -322,6 +325,12 @@
     }, 70);
   };
 
+  const lobbyIsOpen = () =>
+    Boolean(window.MetierLobby && window.MetierLobby.isOpen && window.MetierLobby.isOpen());
+
+  const estimateIsOpen = () =>
+    Boolean(window.MetierEstimate && window.MetierEstimate.isOpen && window.MetierEstimate.isOpen());
+
   const studioIsOpen = () =>
     Boolean(window.MetierStudio && window.MetierStudio.isOpen && window.MetierStudio.isOpen());
 
@@ -330,6 +339,18 @@
 
   const ideasIsOpen = () =>
     Boolean(window.MetierIdeas && window.MetierIdeas.isOpen && window.MetierIdeas.isOpen());
+
+  const clearLobbyTab = () => {
+    if (!lobbyTab) return;
+    lobbyTab.classList.remove("is-active");
+    lobbyTab.setAttribute("aria-selected", "false");
+  };
+
+  const clearEstimateTab = () => {
+    if (!estimateTab) return;
+    estimateTab.classList.remove("is-active");
+    estimateTab.setAttribute("aria-selected", "false");
+  };
 
   const clearStudioTab = () => {
     if (!studioTab) return;
@@ -347,6 +368,20 @@
     if (!ideasTab) return;
     ideasTab.classList.remove("is-active");
     ideasTab.setAttribute("aria-selected", "false");
+  };
+
+  const dismissLobby = () => {
+    clearLobbyTab();
+    if (lobbyIsOpen()) {
+      window.MetierLobby.close({ silent: true, immediate: true });
+    }
+  };
+
+  const dismissEstimate = () => {
+    clearEstimateTab();
+    if (estimateIsOpen()) {
+      window.MetierEstimate.close({ silent: true, immediate: true });
+    }
   };
 
   const dismissStudio = () => {
@@ -379,9 +414,52 @@
       trackerTab.classList.remove("is-active");
       trackerTab.setAttribute("aria-selected", "false");
     }
+    clearLobbyTab();
+    clearEstimateTab();
     clearStudioTab();
     clearClientsTab();
     clearIdeasTab();
+  };
+
+  const openLobby = () => {
+    if (!context || !context.role || !lobbyTab || !window.MetierLobby) return;
+    if (lobbyIsOpen()) {
+      window.MetierLobby.close();
+      return;
+    }
+
+    dismissEstimate();
+    dismissStudio();
+    dismissClients();
+    dismissIdeas();
+    if (trackerOpen) closeTracker({ immediate: true, restoreFocus: false });
+    if (trayOpen) collapseTray({ restoreFocus: false });
+
+    panel.hidden = false;
+    clearRailSelection();
+    lobbyTab.classList.add("is-active");
+    lobbyTab.setAttribute("aria-selected", "true");
+    window.MetierLobby.open();
+  };
+
+  const openEstimate = () => {
+    if (!context || !context.role || !estimateTab || !window.MetierEstimate) return;
+    if (estimateIsOpen()) {
+      window.MetierEstimate.close();
+      return;
+    }
+
+    dismissLobby();
+    dismissStudio();
+    dismissClients();
+    dismissIdeas();
+    if (trackerOpen) closeTracker({ immediate: true, restoreFocus: false });
+    if (trayOpen) collapseTray({ restoreFocus: false });
+
+    clearRailSelection();
+    estimateTab.classList.add("is-active");
+    estimateTab.setAttribute("aria-selected", "true");
+    window.MetierEstimate.open();
   };
 
   const openStudio = () => {
@@ -391,6 +469,8 @@
       return;
     }
 
+    dismissLobby();
+    dismissEstimate();
     dismissClients();
     dismissIdeas();
     if (trackerOpen) closeTracker({ immediate: true, restoreFocus: false });
@@ -409,6 +489,8 @@
       return;
     }
 
+    dismissLobby();
+    dismissEstimate();
     dismissStudio();
     dismissIdeas();
     if (trackerOpen) closeTracker({ immediate: true, restoreFocus: false });
@@ -427,6 +509,8 @@
       return;
     }
 
+    dismissLobby();
+    dismissEstimate();
     dismissStudio();
     dismissClients();
     if (trackerOpen) closeTracker({ immediate: true, restoreFocus: false });
@@ -440,6 +524,8 @@
 
   const openTray = (options = {}) => {
     if (!context || !context.role) return;
+    dismissLobby();
+    dismissEstimate();
     dismissStudio();
     dismissClients();
     dismissIdeas();
@@ -501,6 +587,8 @@
       return;
     }
 
+    dismissLobby();
+    dismissEstimate();
     dismissStudio();
     dismissClients();
     dismissIdeas();
@@ -626,17 +714,42 @@
     });
   });
 
+  if (lobbyTab) lobbyTab.addEventListener("click", openLobby);
   if (trackerTab) trackerTab.addEventListener("click", () => openTracker());
+  if (estimateTab) estimateTab.addEventListener("click", openEstimate);
   if (studioTab) studioTab.addEventListener("click", openStudio);
   if (clientsTab) clientsTab.addEventListener("click", openClients);
   if (ideasTab) ideasTab.addEventListener("click", openIdeas);
 
-  if (openButton) openButton.addEventListener("click", () => openTray({ focus: true }));
+  if (openButton) openButton.addEventListener("click", () => openLobby());
+
+  if (signOutButton) {
+    signOutButton.addEventListener("click", async () => {
+      if (signOutButton.disabled) return;
+      signOutButton.disabled = true;
+      const done =
+        window.MetierAuth && typeof window.MetierAuth.signOut === "function"
+          ? await window.MetierAuth.signOut()
+          : false;
+      signOutButton.disabled = false;
+      if (!done) setStatus(roleStatus, "não foi possível sair agora.");
+    });
+  }
   if (closeButton) closeButton.addEventListener("click", () => collapseTray());
   if (trackerClose) trackerClose.addEventListener("click", () => closeTracker());
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    if (lobbyIsOpen()) {
+      event.preventDefault();
+      window.MetierLobby.close();
+      return;
+    }
+    if (estimateIsOpen()) {
+      event.preventDefault();
+      window.MetierEstimate.close();
+      return;
+    }
     if (studioIsOpen()) {
       event.preventDefault();
       window.MetierStudio.close();
@@ -672,8 +785,12 @@
         source: next.source || "table",
       } : null;
 
+      document.body.classList.toggle("is-member", Boolean(context));
+
       if (!context) {
         closeTracker({ immediate: true, restoreFocus: false });
+        dismissLobby();
+        dismissEstimate();
         dismissStudio();
         dismissClients();
         dismissIdeas();
@@ -689,7 +806,7 @@
       if (!hadContext) {
         activeTab = canManage() ? "set" : "members";
         setTab(activeTab);
-        openTray();
+        openLobby();
         return;
       }
 
@@ -705,6 +822,20 @@
       context.role = role;
       syncPermissions();
       if (trayOpen) loadMembers();
+    },
+    lobbyClosed(options) {
+      clearLobbyTab();
+      if (context && context.role) setTab(activeTab);
+      if (options && options.focus && lobbyTab) {
+        lobbyTab.focus({ preventScroll: true });
+      }
+    },
+    estimateClosed(options) {
+      clearEstimateTab();
+      if (context && context.role) setTab(activeTab);
+      if (options && options.focus && estimateTab) {
+        estimateTab.focus({ preventScroll: true });
+      }
     },
     studioClosed(options) {
       clearStudioTab();

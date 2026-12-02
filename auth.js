@@ -297,6 +297,19 @@
     refresh() {
       if (session) syncAccess(session.user);
     },
+    async signOut() {
+      if (busy) return false;
+      busy = true;
+      try {
+        if (client) await client.auth.signOut();
+      } catch (error) {}
+      clearStoredSession();
+      session = null;
+      setMenu(false);
+      render();
+      busy = false;
+      return true;
+    },
   };
 
   button.addEventListener("click", async () => {
