@@ -2425,6 +2425,15 @@ canvas {
   grid-template-columns: repeat(4, 1fr);
 }
 
+.studio__segment--models {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.studio__segment--models .studio__segment-btn {
+  font-size: 7.8px;
+  letter-spacing: 0.06em;
+}
+
 .studio__color-wrap {
   display: flex;
   align-items: center;
@@ -2533,6 +2542,28 @@ canvas {
 .studio__ai-btn:disabled {
   opacity: 0.58;
   cursor: wait;
+}
+
+.studio__ai-btn--full {
+  width: 100%;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.studio__row--ai {
+  align-items: end;
+}
+
+.studio__audio {
+  width: 100%;
+  height: 34px;
+  border-radius: 10px;
+  opacity: 0.82;
+  color-scheme: dark;
+}
+
+.studio__audio[hidden] {
+  display: none;
 }
 
 .studio__ai-status {
@@ -2943,6 +2974,21 @@ canvas {
 
   .studio__row {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .studio__row--audio {
+    grid-template-columns: 1fr 1.22fr;
+  }
+
+  .studio__select-wrap select {
+    padding: 0 22px 0 9px;
+    font-size: 11px;
+  }
+
+  .studio__select-wrap::after {
+    right: 9px;
+    width: 5px;
+    height: 5px;
   }
 }
 

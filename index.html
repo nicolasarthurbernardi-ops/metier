@@ -36,7 +36,7 @@
   <link rel="dns-prefetch" href="//widget.sndcdn.com" />
   <link rel="dns-prefetch" href="//i1.sndcdn.com" />
   <link rel="dns-prefetch" href="//dwt.soundcloud.com" />
-  <link rel="stylesheet" href="styles.css?v=metier40" />
+  <link rel="stylesheet" href="styles.css?v=metier41" />
   <script src="members.js?v=metier3"></script>
   <script>
     (function () {
@@ -547,11 +547,12 @@
 
           <div class="studio__group">
             <span class="studio__label">modelo</span>
-            <div class="studio__segment studio__segment--four" role="group" aria-label="modelo do post">
+            <div class="studio__segment studio__segment--models" role="group" aria-label="modelo do post">
               <button class="studio__segment-btn is-active" type="button" data-studio-model="servico" aria-pressed="true">serviço</button>
               <button class="studio__segment-btn" type="button" data-studio-model="capa" aria-pressed="false">capa</button>
               <button class="studio__segment-btn" type="button" data-studio-model="cartaz" aria-pressed="false">cartaz</button>
               <button class="studio__segment-btn" type="button" data-studio-model="frase" aria-pressed="false">frase</button>
+              <button class="studio__segment-btn" type="button" data-studio-model="foto" aria-pressed="false">foto</button>
             </div>
           </div>
 
@@ -594,12 +595,18 @@
               <span class="studio__select-wrap">
                 <select id="studioBackground">
                   <option value="auto">automático</option>
-                  <option value="grid">grade</option>
+                  <option value="arch">arco</option>
                   <option value="aurora">aurora</option>
-                  <option value="halo">halo</option>
-                  <option value="waves">ondas</option>
+                  <option value="beam">holofote</option>
                   <option value="blocks">blocos</option>
+                  <option value="fan">leque</option>
+                  <option value="grid">grade</option>
+                  <option value="halo">halo</option>
+                  <option value="lines">linhas</option>
+                  <option value="marble">mármore</option>
                   <option value="paper">papel</option>
+                  <option value="topo">relevo</option>
+                  <option value="waves">ondas</option>
                   <option value="clean">limpo</option>
                 </select>
               </span>
@@ -612,6 +619,10 @@
                   <option value="editorial">editorial</option>
                   <option value="impacto">impacto</option>
                   <option value="mono">mono</option>
+                  <option value="titulo">título</option>
+                  <option value="romana">romana</option>
+                  <option value="italica">itálica</option>
+                  <option value="tecnica">técnica</option>
                 </select>
               </span>
             </label>
@@ -637,7 +648,48 @@
             </div>
           </div>
 
+          <div class="studio__row">
+            <label class="studio__field">
+              <span>tratamento</span>
+              <span class="studio__select-wrap">
+                <select id="studioTreatment">
+                  <option value="auto">automático</option>
+                  <option value="pb">preto e branco</option>
+                  <option value="contraste">contraste</option>
+                  <option value="quente">quente</option>
+                  <option value="frio">frio</option>
+                  <option value="duotone">duotone</option>
+                  <option value="limpo">limpo</option>
+                </select>
+              </span>
+            </label>
+            <label class="studio__field">
+              <span>imagem</span>
+              <span class="studio__select-wrap">
+                <select id="studioScale">
+                  <option value="1">1080 px</option>
+                  <option value="2">2160 px · 2x</option>
+                </select>
+              </span>
+            </label>
+          </div>
+
           <button class="studio__surprise" id="studioSurprise" type="button">surpreenda-me · nova direção</button>
+
+          <label class="studio__field">
+            <span>estratégia de atenção</span>
+            <span class="studio__select-wrap">
+              <select id="studioStrategy">
+                <option value="direto">direto ao ponto</option>
+                <option value="tensao">tensão</option>
+                <option value="pergunta">pergunta</option>
+                <option value="prova">prova concreta</option>
+                <option value="desejo">desejo</option>
+                <option value="urgencia">urgência</option>
+                <option value="curiosidade">curiosidade</option>
+              </select>
+            </span>
+          </label>
 
           <label class="studio__field">
             <span>serviço</span>
@@ -687,11 +739,87 @@
               <span class="studio__upload-name" id="studioBgName">nenhum</span>
               <button class="studio__upload-clear" id="studioBgClear" type="button" aria-label="remover fundo" hidden>×</button>
             </div>
-            <p class="studio__hint">use png transparente no logo. o fundo entra como textura.</p>
+            <p class="studio__hint">use png transparente no logo. o fundo entra como textura ou, no modelo foto, em tela cheia.</p>
+          </div>
+
+          <div class="studio__group studio__group--ai">
+            <span class="studio__label">ia visual <small>fundo</small></span>
+            <label class="studio__field">
+              <span>descreva a imagem</span>
+              <input id="studioImagePrompt" type="text" maxlength="180" autocomplete="off" spellcheck="false" placeholder="ex.: still life editorial, pedra e vidro" />
+            </label>
+            <div class="studio__row studio__row--ai">
+              <label class="studio__field">
+                <span>direção</span>
+                <span class="studio__select-wrap">
+                  <select id="studioImageStyle">
+                    <option value="editorial">editorial</option>
+                    <option value="produto">produto</option>
+                    <option value="retrato">retrato</option>
+                    <option value="arquitetura">arquitetura</option>
+                    <option value="textura">textura</option>
+                    <option value="tresd">3d</option>
+                    <option value="colagem">colagem</option>
+                  </select>
+                </span>
+              </label>
+              <button class="studio__ai-btn studio__ai-btn--full" id="studioImageAi" type="button">gerar fundo</button>
+            </div>
+            <span class="studio__ai-status" id="studioImageStatus">1 imagem a cada 45s · sem custo</span>
+          </div>
+
+          <div class="studio__group">
+            <span class="studio__label">vídeo <small>mp4</small></span>
+            <div class="studio__row">
+              <label class="studio__field">
+                <span>movimento</span>
+                <span class="studio__select-wrap">
+                  <select id="studioMotion">
+                    <option value="zoom">zoom lento</option>
+                    <option value="pan">pan lateral</option>
+                    <option value="drift">deriva</option>
+                    <option value="pulse">respiração</option>
+                    <option value="still">estático</option>
+                  </select>
+                </span>
+              </label>
+              <label class="studio__field">
+                <span>duração</span>
+                <span class="studio__select-wrap">
+                  <select id="studioDuration">
+                    <option value="6">6 segundos</option>
+                    <option value="10">10 segundos</option>
+                    <option value="15">15 segundos</option>
+                  </select>
+                </span>
+              </label>
+            </div>
+            <div class="studio__row studio__row--audio">
+              <label class="studio__field">
+                <span>quadros</span>
+                <span class="studio__select-wrap">
+                  <select id="studioFps">
+                    <option value="30">30 fps</option>
+                    <option value="60">60 fps</option>
+                  </select>
+                </span>
+              </label>
+              <div class="studio__field">
+                <span>áudio</span>
+                <div class="studio__upload">
+                  <label class="studio__upload-btn" for="studioAudioInput">escolher</label>
+                  <input class="sr-only" id="studioAudioInput" type="file" accept="audio/*" />
+                  <span class="studio__upload-name" id="studioAudioName">nenhum</span>
+                  <button class="studio__upload-clear" id="studioAudioClear" type="button" aria-label="remover áudio" hidden>×</button>
+                </div>
+              </div>
+            </div>
+            <audio class="studio__audio" id="studioAudioPreview" controls preload="metadata" hidden></audio>
+            <p class="studio__hint">mp3, wav ou m4a · toca em loop e entra no vídeo. o áudio fica só nesta sessão.</p>
           </div>
 
           <button class="studio__reset" id="studioReset" type="button">restaurar padrão</button>
-          <p class="studio__private">imagens e vídeos são gerados no navegador. as frases com ia enviam apenas o texto do briefing.</p>
+          <p class="studio__private">imagens e vídeos são compostos no navegador. as frases com ia enviam o briefing e o fundo gerado envia o prompt; logo, fotos e áudio escolhidos não sobem.</p>
         </aside>
 
         <section class="studio__stage" aria-label="prévia">
@@ -702,8 +830,8 @@
           <footer class="studio__foot">
             <p class="studio__status" id="studioStatus" role="status" aria-live="polite"></p>
             <div class="studio__exports">
-              <button class="studio__btn studio__btn--ghost" id="studioImage" type="button" title="baixar imagem PNG em 1080 px">baixar imagem</button>
-              <button class="studio__btn studio__btn--primary" id="studioVideo" type="button" title="criar vídeo MP4 de 6 segundos, sem áudio">criar vídeo 6s</button>
+              <button class="studio__btn studio__btn--ghost" id="studioImage" type="button" title="baixar imagem PNG na resolução escolhida">baixar imagem</button>
+              <button class="studio__btn studio__btn--primary" id="studioVideo" type="button" title="criar vídeo MP4 com movimento e áudio opcional">criar vídeo 6s</button>
             </div>
           </footer>
         </section>
@@ -1119,7 +1247,7 @@
   </noscript>
 
   <script src="app.js?v=metier11"></script>
-  <script src="studio.js?v=metier8"></script>
+  <script src="studio.js?v=metier10"></script>
   <script src="cloud.js?v=metier2"></script>
   <script src="estimate.js?v=metier3"></script>
   <script src="clients.js?v=metier4"></script>

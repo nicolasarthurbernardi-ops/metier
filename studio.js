@@ -24,6 +24,20 @@
   const backgroundSelect = document.getElementById("studioBackground");
   const fontSelect = document.getElementById("studioFont");
   const impactSelect = document.getElementById("studioImpact");
+  const strategySelect = document.getElementById("studioStrategy");
+  const treatmentSelect = document.getElementById("studioTreatment");
+  const scaleSelect = document.getElementById("studioScale");
+  const motionSelect = document.getElementById("studioMotion");
+  const durationSelect = document.getElementById("studioDuration");
+  const fpsSelect = document.getElementById("studioFps");
+  const imagePromptInput = document.getElementById("studioImagePrompt");
+  const imageStyleSelect = document.getElementById("studioImageStyle");
+  const imageAiButton = document.getElementById("studioImageAi");
+  const imageAiStatus = document.getElementById("studioImageStatus");
+  const audioInput = document.getElementById("studioAudioInput");
+  const audioName = document.getElementById("studioAudioName");
+  const audioClear = document.getElementById("studioAudioClear");
+  const audioPreview = document.getElementById("studioAudioPreview");
   const accentInput = document.getElementById("studioAccent");
   const accentAuto = document.getElementById("studioAccentAuto");
   const aiButton = document.getElementById("studioAi");
@@ -50,8 +64,6 @@
   const STORAGE = "metier.studio.v1";
   const IMAGE_STORAGE = "metier.studio.images.v1";
   const IMAGE_LIMIT = 2600000;
-  const DEFAULT_STATUS = "imagem png · vídeo mp4 6s · sem áudio";
-  const VIDEO_MS = 6000;
   const VIDEO_BITRATE = 9000000;
   const MIMES = [
     "video/mp4;codecs=avc1.42E01E",
@@ -61,6 +73,111 @@
     "video/webm;codecs=vp8",
     "video/webm"
   ];
+  const MIMES_WITH_AUDIO = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4;codecs=avc1.4D401F,mp4a.40.2",
+    ...MIMES
+  ];
+  const AI_IMAGE_ENDPOINT = "https://image.pollinations.ai/prompt/";
+  const AI_IMAGE_COOLDOWN = 45000;
+
+  const IMAGE_STYLES = {
+    editorial: {
+      label: "editorial",
+      prompt:
+        "editorial photography, cinematic composition, soft directional light, muted palette, fine grain"
+    },
+    produto: {
+      label: "produto",
+      prompt:
+        "premium product still life, studio lighting, sculptural shadow, minimalist set, commercial photography"
+    },
+    retrato: {
+      label: "retrato",
+      prompt:
+        "editorial portrait, natural texture, soft window light, shallow depth of field, 85mm"
+    },
+    arquitetura: {
+      label: "arquitetura",
+      prompt:
+        "minimal architecture, concrete glass and stone, strong geometry, soft daylight, wide angle"
+    },
+    textura: {
+      label: "textura",
+      prompt:
+        "abstract organic texture, macro detail, monochrome, subtle relief, fine art"
+    },
+    tresd: {
+      label: "3d",
+      prompt:
+        "glossy 3d render, sculptural forms, soft reflections, premium art direction, octane"
+    },
+    colagem: {
+      label: "colagem",
+      prompt:
+        "surreal editorial collage, cut paper shapes, torn edges, marble statue, refined composition"
+    }
+  };
+
+  const IMAGE_IDEAS = [
+    "matte black sculpture on travertine, soft window light, quiet luxury",
+    "single glass vase with wild branches, warm shadow, editorial still life",
+    "architectural interior with brutalist concrete and a beam of light",
+    "close-up of brushed metal and silk, monochrome, high contrast",
+    "surreal paper collage with geometric shapes and a marble bust",
+    "dark cinematic landscape with a single figure, fog and distance",
+    "folded paper landscape, soft beige tones, sculptural shadows",
+    "translucent blue glass objects on a stone plinth, cold light",
+    "minimal red lacquer table with a single ceramic object, deep shadow",
+    "silver fabric moving in the wind, abstract, studio light"
+  ];
+
+  const TREATMENTS = {
+    auto: {
+      label: "automático",
+      photo: "none",
+      texture: "grayscale(1) contrast(1.05)"
+    },
+    pb: {
+      label: "preto e branco",
+      photo: "grayscale(1) contrast(1.16)",
+      texture: "grayscale(1) contrast(1.12)"
+    },
+    contraste: {
+      label: "contraste",
+      photo: "contrast(1.28) saturate(1.06)",
+      texture: "grayscale(1) contrast(1.24)"
+    },
+    quente: {
+      label: "quente",
+      photo: "sepia(0.22) saturate(1.2) contrast(1.06)",
+      texture: "sepia(0.3) saturate(1.1) contrast(1.04)"
+    },
+    frio: {
+      label: "frio",
+      photo: "saturate(0.82) brightness(1.04) contrast(1.08)",
+      texture: "saturate(0.7) brightness(1.04) contrast(1.06)"
+    },
+    duotone: {
+      label: "duotone",
+      photo: "grayscale(1) contrast(1.12)",
+      texture: "grayscale(1) contrast(1.12)",
+      duotone: true
+    },
+    limpo: {
+      label: "limpo",
+      photo: "none",
+      texture: "none"
+    }
+  };
+
+  const MOTIONS = {
+    zoom: "zoom lento",
+    pan: "pan lateral",
+    drift: "deriva",
+    pulse: "respiração",
+    still: "estático"
+  };
 
   const AI_ENDPOINT = "https://text.pollinations.ai/openai";
   const AI_MODEL = "openai-fast";
@@ -68,7 +185,8 @@
     "Você é diretor de criação e copywriter da metier, um estúdio de presença digital.",
     "Escreva manchetes curtas em português do Brasil para posts de Instagram.",
     "Cada manchete deve ter no máximo 7 palavras, tom confiante, elegante e direto.",
-    "Use tensão, contraste, pergunta ou promessa concreta para prender a atenção.",
+    "Adapte as manchetes à estratégia de atenção informada pelo usuário.",
+    "Use tensão, contraste, pergunta, prova ou desejo para prender a atenção.",
     "Não use emojis, hashtags, numeração, aspas, asteriscos, markdown ou ponto final.",
     "Não invente preços, prazos, resultados, clientes ou promessas absolutas.",
     "Entregue exatamente 5 manchetes, uma por linha, sem repetir ideia."
@@ -78,40 +196,161 @@
     archivo: {
       label: "archivo",
       display: '"Archivo", "Helvetica Neue", Arial, sans-serif',
-      body: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      lineHeight: 0.97
     },
     editorial: {
       label: "editorial",
       display: '"Playfair Display", Georgia, "Times New Roman", serif',
-      body: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      lineHeight: 1.04
     },
     impacto: {
       label: "impacto",
       display: '"Bebas Neue", Impact, "Arial Narrow", sans-serif',
-      body: '"Archivo", "Helvetica Neue", Arial, sans-serif'
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      lineHeight: 0.92
     },
     mono: {
       label: "mono",
       display: '"Space Mono", "Courier New", monospace',
-      body: '"Space Mono", "Courier New", monospace'
+      body: '"Space Mono", "Courier New", monospace',
+      lineHeight: 1
+    },
+    titulo: {
+      label: "título",
+      display: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      weight: 900,
+      upper: true,
+      lineHeight: 0.92
+    },
+    romana: {
+      label: "romana",
+      display: 'Georgia, "Times New Roman", serif',
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      weight: 500,
+      lineHeight: 1.06
+    },
+    italica: {
+      label: "itálica",
+      display: '"Playfair Display", Georgia, "Times New Roman", serif',
+      body: '"Archivo", "Helvetica Neue", Arial, sans-serif',
+      style: "italic",
+      weight: 500,
+      lineHeight: 1
+    },
+    tecnica: {
+      label: "técnica",
+      display: '"Space Mono", "Courier New", monospace',
+      body: '"Space Mono", "Courier New", monospace',
+      weight: 700,
+      upper: true,
+      lineHeight: 0.98
     }
   };
 
   const BACKGROUNDS = {
     auto: "automático",
-    grid: "grade",
+    arch: "arco",
     aurora: "aurora",
-    halo: "halo",
-    waves: "ondas",
+    beam: "holofote",
     blocks: "blocos",
+    clean: "limpo",
+    fan: "leque",
+    grid: "grade",
+    halo: "halo",
+    lines: "linhas",
+    marble: "mármore",
     paper: "papel",
-    clean: "limpo"
+    topo: "relevo",
+    waves: "ondas"
   };
 
   const IMPACTS = {
     sutil: { label: "sutil", titleScale: 0.86, weight: 700, bar: 0, glow: 0.55 },
     equilibrado: { label: "equilibrado", titleScale: 1, weight: 700, bar: 3, glow: 1 },
     forte: { label: "forte", titleScale: 1.16, weight: 800, bar: 7, glow: 1.5 }
+  };
+
+  const STRATEGIES = {
+    direto: {
+      label: "direto",
+      brief: "promessa curta, concreta e sem rodeio",
+      lines: [
+        "Sua marca no lugar certo.",
+        "Presença digital sem ruído.",
+        "Do briefing ao resultado.",
+        "Clareza para vender melhor.",
+        "Sua ideia, com direção."
+      ]
+    },
+    tensao: {
+      label: "tensão",
+      brief: "contraste, contradição ou atrito controlado",
+      lines: [
+        "Todo mundo tem site. Poucos vendem.",
+        "Não é sobre aparecer. É sobre ficar.",
+        "Menos vitrine. Mais negócio.",
+        "O feed passa. A marca fica.",
+        "Bonito não paga as contas."
+      ]
+    },
+    pergunta: {
+      label: "pergunta",
+      brief: "pergunta que expõe uma dúvida real do cliente",
+      lines: [
+        "O que sua marca ainda não disse?",
+        "Seu site trabalha por você?",
+        "Quantas oportunidades passam pelo feed?",
+        "Sua marca é lembrada ou só vista?",
+        "O próximo passo está claro?"
+      ]
+    },
+    prova: {
+      label: "prova",
+      brief: "benefício específico e verificável, sem inventar números",
+      lines: [
+        "Clareza que encurta a decisão.",
+        "Uma página. Um objetivo.",
+        "Cada detalhe com uma função.",
+        "Do primeiro clique ao contato.",
+        "Estrutura que sustenta a venda."
+      ]
+    },
+    desejo: {
+      label: "desejo",
+      brief: "aspiração, status e o padrão que a marca merece",
+      lines: [
+        "Uma marca que as pessoas escolhem.",
+        "O padrão que sua ideia merece.",
+        "Presença que abre portas.",
+        "O detalhe que muda a percepção.",
+        "Sua marca vista de outro jeito."
+      ]
+    },
+    urgencia: {
+      label: "urgência",
+      brief: "urgência honesta, sem inventar prazo ou escassez",
+      lines: [
+        "Enquanto você pensa, o feed passa.",
+        "A primeira impressão não espera.",
+        "O mercado não espera o rascunho.",
+        "Hoje é o melhor dia para começar.",
+        "Sua marca não pode ficar para depois."
+      ]
+    },
+    curiosidade: {
+      label: "curiosidade",
+      brief: "lacuna de informação que pede o próximo passo",
+      lines: [
+        "O detalhe que muda a leitura.",
+        "O que está por trás da primeira impressão?",
+        "Tem algo entre o logo e a venda.",
+        "O segredo está na hierarquia.",
+        "O que seu cliente vê antes de ler?"
+      ]
+    }
   };
 
   const LOCAL_HEADLINES = {
@@ -203,7 +442,6 @@
       h: 1350,
       label: "feed",
       ratio: "4:5",
-      meta: "feed · 4:5",
       safeTop: 84,
       safeBottom: 84
     },
@@ -212,7 +450,6 @@
       h: 1920,
       label: "story",
       ratio: "9:16",
-      meta: "story / reels · 9:16",
       safeTop: 210,
       safeBottom: 250
     },
@@ -221,7 +458,6 @@
       h: 1080,
       label: "post",
       ratio: "1:1",
-      meta: "post · 1:1",
       safeTop: 76,
       safeBottom: 76
     }
@@ -469,6 +705,14 @@
     font: "archivo",
     background: "auto",
     impact: "equilibrado",
+    strategy: "direto",
+    treatment: "auto",
+    exportScale: 1,
+    motion: "zoom",
+    duration: 6,
+    fps: 30,
+    imageStyle: "editorial",
+    imagePrompt: "",
     accent: "",
     service: "sites",
     title: "Sites que vendem.",
@@ -477,7 +721,11 @@
     handle: "@metier"
   };
 
-  let state = Object.assign({}, DEFAULTS, { logoImage: null, bgImage: null });
+  let state = Object.assign({}, DEFAULTS, {
+    logoImage: null,
+    bgImage: null,
+    bgAi: false
+  });
   let recording = false;
   let recorder = null;
   let recChunks = [];
@@ -492,6 +740,21 @@
   let aiBusy = false;
   let aiCooldownUntil = 0;
   let aiToken = 0;
+  let imageAiBusy = false;
+  let imageAiReadyAt = 0;
+  let imageAiTimer = 0;
+  let imageAiToken = 0;
+  let renderScale = 1;
+  let exportingImage = false;
+  let audioUrl = "";
+  let audioFileName = "";
+  let audioStream = null;
+  let audioStreamFromElement = false;
+  let audioContext = null;
+  let audioSource = null;
+  let audioDest = null;
+  let audioGainNode = null;
+  let recHasAudio = false;
   let noisePattern = null;
   let particles = makeParticles();
   let W = 1080;
@@ -522,6 +785,136 @@
     progressBar.style.width = `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
   };
 
+  const defaultStatus = () =>
+    `imagem png${state.exportScale === 2 ? " 2x" : ""} · vídeo mp4 ${state.duration}s${
+      audioUrl ? " + áudio" : " · sem áudio"
+    }`;
+
+  const videoDuration = () =>
+    Math.max(3, Math.min(30, Number(state.duration) || 6)) * 1000;
+
+  const videoFps = () => (Number(state.fps) === 60 ? 60 : 30);
+
+  const clearAudio = () => {
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = "";
+    audioFileName = "";
+    audioStream = null;
+    recHasAudio = false;
+    if (audioInput) audioInput.value = "";
+    if (audioPreview) {
+      audioPreview.pause();
+      audioPreview.removeAttribute("src");
+      audioPreview.load();
+      audioPreview.hidden = true;
+    }
+    if (audioName) {
+      audioName.textContent = "nenhum";
+      audioName.title = "";
+    }
+    if (audioClear) audioClear.hidden = true;
+  };
+
+  const captureAudioStream = async () => {
+    if (!audioUrl || !audioPreview) return null;
+
+    const tap =
+      typeof audioPreview.captureStream === "function"
+        ? audioPreview.captureStream()
+        : typeof audioPreview.mozCaptureStream === "function"
+          ? audioPreview.mozCaptureStream()
+          : null;
+    if (tap && tap.getAudioTracks().length) {
+      audioStreamFromElement = true;
+      return tap;
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      if (!audioContext) {
+        audioContext = new AudioCtx();
+        audioSource = audioContext.createMediaElementSource(audioPreview);
+        audioGainNode = audioContext.createGain();
+        audioGainNode.gain.value = 0.9;
+        audioDest = audioContext.createMediaStreamDestination();
+        audioSource.connect(audioGainNode);
+        audioGainNode.connect(audioDest);
+        audioGainNode.connect(audioContext.destination);
+      }
+      if (audioContext.state === "suspended") await audioContext.resume();
+      audioStreamFromElement = false;
+      return audioDest ? audioDest.stream : null;
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const loadAudio = (file) => {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith("audio/")) {
+      setStatus("escolha um arquivo de áudio.", true);
+      return;
+    }
+    if (file.size > 22 * 1024 * 1024) {
+      setStatus("áudio muito grande · máximo 22 mb.", true);
+      return;
+    }
+    clearAudio();
+    audioUrl = URL.createObjectURL(file);
+    audioFileName = file.name;
+    if (audioPreview) {
+      audioPreview.src = audioUrl;
+      audioPreview.loop = true;
+      audioPreview.hidden = false;
+      audioPreview.load();
+    }
+    if (audioName) {
+      audioName.textContent = file.name;
+      audioName.title = file.name;
+    }
+    if (audioClear) audioClear.hidden = false;
+    setStatus(`áudio pronto · ${file.name.slice(0, 40)}`);
+  };
+
+  const setImageAiStatus = (message, isError) => {
+    if (!imageAiStatus) return;
+    imageAiStatus.textContent = message || "";
+    imageAiStatus.classList.toggle("is-error", Boolean(isError));
+  };
+
+  const refreshImageAi = () => {
+    if (!imageAiButton) return;
+    if (imageAiBusy) {
+      imageAiButton.disabled = true;
+      imageAiButton.textContent = "gerando…";
+      imageAiButton.setAttribute("aria-busy", "true");
+      if (videoButton && !recording) videoButton.disabled = true;
+      return;
+    }
+    const left = Math.max(0, Math.ceil((imageAiReadyAt - Date.now()) / 1000));
+    imageAiButton.disabled = left > 0;
+    imageAiButton.textContent = left > 0 ? `aguarde ${left}s` : "gerar fundo";
+    imageAiButton.removeAttribute("aria-busy");
+    if (videoButton && !recording) videoButton.disabled = false;
+  };
+
+  const startImageAiClock = () => {
+    window.clearInterval(imageAiTimer);
+    imageAiTimer = 0;
+    refreshImageAi();
+    if (imageAiBusy || Date.now() >= imageAiReadyAt) return;
+    imageAiTimer = window.setInterval(() => {
+      if (imageAiBusy) return;
+      refreshImageAi();
+      if (Date.now() >= imageAiReadyAt) {
+        window.clearInterval(imageAiTimer);
+        imageAiTimer = 0;
+        setImageAiStatus("pronto para outra imagem");
+      }
+    }, 1000);
+  };
+
   const readStoredImages = () => {
     try {
       const raw = JSON.parse(window.localStorage.getItem(IMAGE_STORAGE) || "null");
@@ -542,10 +935,15 @@
     }
   };
 
-  const storeImage = (slot, data, name) => {
+  const storeImage = (slot, data, name, meta) => {
     const images = readStoredImages();
     if (!data) delete images[slot];
-    else images[slot] = { data, name: String(name || "").slice(0, 80) };
+    else {
+      images[slot] = Object.assign(
+        { data, name: String(name || "").slice(0, 80) },
+        meta && typeof meta === "object" ? meta : {}
+      );
+    }
 
     const saved = writeStoredImages(images);
     if (!saved) {
@@ -597,6 +995,7 @@
       image.decoding = "async";
       image.onload = () => {
         state[key] = image;
+        if (key === "bgImage") state.bgAi = Boolean(item.ai);
         if (nameNode) {
           const label = item.name || "imagem salva";
           nameNode.textContent = label;
@@ -616,7 +1015,7 @@
     if (imageButton) imageButton.disabled = active;
     if (videoButton) {
       videoButton.disabled = active;
-      videoButton.textContent = active ? "gravando…" : "criar vídeo 6s";
+      videoButton.textContent = active ? "gravando…" : `criar vídeo ${state.duration}s`;
     }
     if (closeButton) closeButton.disabled = active;
     if (resetButton) resetButton.disabled = active;
@@ -625,9 +1024,10 @@
     if (!active) setProgress(0);
   };
 
-  const pickMime = () => {
+  const pickMime = (withAudio) => {
     if (typeof MediaRecorder === "undefined") return "";
-    return MIMES.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+    const list = withAudio ? MIMES_WITH_AUDIO : MIMES;
+    return list.find((type) => MediaRecorder.isTypeSupported(type)) || "";
   };
 
   const slug = (value) => {
@@ -658,7 +1058,7 @@
 
   const requestRender = () => {
     if (recording || renderQueued) return;
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     renderQueued = true;
     window.requestAnimationFrame(() => {
       renderQueued = false;
@@ -673,6 +1073,14 @@
     font: state.font,
     background: state.background,
     impact: state.impact,
+    strategy: state.strategy,
+    treatment: state.treatment,
+    exportScale: state.exportScale,
+    motion: state.motion,
+    duration: state.duration,
+    fps: state.fps,
+    imageStyle: state.imageStyle,
+    imagePrompt: state.imagePrompt,
     accent: state.accent,
     service: state.service,
     title: state.title,
@@ -695,11 +1103,23 @@
     if (!saved || typeof saved !== "object") return;
 
     if (FORMATS[saved.format]) state.format = saved.format;
-    if (["servico", "capa", "cartaz", "frase"].includes(saved.model)) state.model = saved.model;
+    if (["servico", "capa", "cartaz", "frase", "foto"].includes(saved.model)) {
+      state.model = saved.model;
+    }
     if (THEMES[saved.theme]) state.theme = saved.theme;
     if (FONTS[saved.font]) state.font = saved.font;
     if (BACKGROUNDS[saved.background]) state.background = saved.background;
     if (IMPACTS[saved.impact]) state.impact = saved.impact;
+    if (STRATEGIES[saved.strategy]) state.strategy = saved.strategy;
+    if (TREATMENTS[saved.treatment]) state.treatment = saved.treatment;
+    if (Number(saved.exportScale) === 2) state.exportScale = 2;
+    if (MOTIONS[saved.motion]) state.motion = saved.motion;
+    if ([6, 10, 15].includes(Number(saved.duration))) state.duration = Number(saved.duration);
+    if (Number(saved.fps) === 60) state.fps = 60;
+    if (IMAGE_STYLES[saved.imageStyle]) state.imageStyle = saved.imageStyle;
+    if (typeof saved.imagePrompt === "string") {
+      state.imagePrompt = saved.imagePrompt.slice(0, 180);
+    }
     if (typeof saved.accent === "string" && /^#[0-9a-f]{6}$/i.test(saved.accent)) {
       state.accent = saved.accent;
     }
@@ -823,6 +1243,17 @@
     if (backgroundSelect) backgroundSelect.value = state.background;
     if (fontSelect) fontSelect.value = state.font;
     if (impactSelect) impactSelect.value = state.impact;
+    if (strategySelect) strategySelect.value = state.strategy;
+    if (treatmentSelect) treatmentSelect.value = state.treatment;
+    if (scaleSelect) scaleSelect.value = String(state.exportScale);
+    if (motionSelect) motionSelect.value = state.motion;
+    if (durationSelect) durationSelect.value = String(state.duration);
+    if (fpsSelect) fpsSelect.value = String(state.fps);
+    if (imageStyleSelect) imageStyleSelect.value = state.imageStyle;
+    if (imagePromptInput && document.activeElement !== imagePromptInput) {
+      imagePromptInput.value = state.imagePrompt || "";
+    }
+    if (videoButton && !recording) videoButton.textContent = `criar vídeo ${state.duration}s`;
     if (accentInput) {
       accentInput.value = state.accent || (THEMES[state.theme] || THEMES.noir).accent;
     }
@@ -868,16 +1299,18 @@
     if (!FORMATS[value] || state.format === value) return;
     state.format = value;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
 
   const setModel = (value) => {
-    if (!["servico", "capa", "cartaz", "frase"].includes(value) || state.model === value) return;
+    if (!["servico", "capa", "cartaz", "frase", "foto"].includes(value) || state.model === value) {
+      return;
+    }
     state.model = value;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
@@ -886,7 +1319,7 @@
     if (!THEMES[value] || state.theme === value) return;
     state.theme = value;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
@@ -895,7 +1328,7 @@
     if (!BACKGROUNDS[value] || state.background === value) return;
     state.background = value;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
@@ -904,7 +1337,7 @@
     if (!FONTS[value] || state.font === value) return;
     state.font = value;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
@@ -913,9 +1346,75 @@
     if (!IMPACTS[value] || state.impact === value) return;
     state.impact = value;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
+  };
+
+  const setStrategy = (value) => {
+    if (!STRATEGIES[value] || state.strategy === value) return;
+    state.strategy = value;
+    syncControls();
+    setStatus(defaultStatus());
+    setAiStatus(`${STRATEGIES[value].label} · peça frases com ia`);
+    if (suggestionsBox && !suggestionsBox.hidden) {
+      showSuggestions(localHeadlines());
+    }
+    render(0, false);
+    saveState();
+  };
+
+  const setTreatment = (value) => {
+    if (!TREATMENTS[value] || state.treatment === value) return;
+    state.treatment = value;
+    syncControls();
+    setStatus(defaultStatus());
+    render(0, false);
+    saveState();
+  };
+
+  const setExportScale = (value) => {
+    const next = Number(value) === 2 ? 2 : 1;
+    if (state.exportScale === next) return;
+    state.exportScale = next;
+    syncControls();
+    setStatus(defaultStatus());
+    saveState();
+  };
+
+  const setMotion = (value) => {
+    if (!MOTIONS[value] || state.motion === value) return;
+    state.motion = value;
+    syncControls();
+    setStatus(defaultStatus());
+    render(0, false);
+    saveState();
+  };
+
+  const setDuration = (value) => {
+    const next = [6, 10, 15].includes(Number(value)) ? Number(value) : 6;
+    if (state.duration === next) return;
+    state.duration = next;
+    syncControls();
+    setStatus(defaultStatus());
+    saveState();
+  };
+
+  const setFps = (value) => {
+    const next = Number(value) === 60 ? 60 : 30;
+    if (state.fps === next) return;
+    state.fps = next;
+    syncControls();
+    setStatus(defaultStatus());
+    saveState();
+  };
+
+  const setImageStyle = (value) => {
+    if (!IMAGE_STYLES[value] || state.imageStyle === value) return;
+    state.imageStyle = value;
+    syncControls();
+    saveState();
+    setImageAiStatus(`${IMAGE_STYLES[value].label} · 1 imagem a cada 45s`);
   };
 
   const setAccent = (value) => {
@@ -923,7 +1422,7 @@
     if (state.accent === next) return;
     state.accent = next;
     syncControls();
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
@@ -938,10 +1437,18 @@
   };
 
   const localHeadlines = () => {
-    const pool = LOCAL_HEADLINES[state.service] || LOCAL_HEADLINES.custom;
+    const strategy = STRATEGIES[state.strategy] || STRATEGIES.direto;
+    const servicePool = LOCAL_HEADLINES[state.service] || LOCAL_HEADLINES.custom;
     const current = String(state.title || "").trim().toLowerCase();
-    const fresh = pool.filter((line) => line.trim().toLowerCase() !== current);
-    return shuffle(fresh.length >= 5 ? fresh : pool).slice(0, 5);
+    const usable = (list) => {
+      const fresh = list.filter((line) => line.trim().toLowerCase() !== current);
+      return shuffle(fresh.length ? fresh : list);
+    };
+    const strategyLines = usable(strategy.lines);
+    const serviceLines = usable(servicePool);
+    return shuffle(
+      strategyLines.slice(0, 3).concat(serviceLines.slice(0, 2))
+    ).slice(0, 5);
   };
 
   const cleanHeadline = (value) =>
@@ -977,7 +1484,7 @@
         node.classList.toggle("is-active", node === button);
       });
     }
-    setStatus(DEFAULT_STATUS);
+    setStatus(defaultStatus());
     render(0, false);
     saveState();
   };
@@ -1037,6 +1544,9 @@
                 role: "user",
                 content: [
                   `Serviço: ${currentService().label}`,
+                  `Estratégia de atenção: ${
+                    (STRATEGIES[state.strategy] || STRATEGIES.direto).brief
+                  }`,
                   `Formato: ${(FORMATS[state.format] || FORMATS.feed).label} ${(FORMATS[state.format] || FORMATS.feed).ratio}`,
                   `Título atual: ${String(state.title || "").trim() || "sem título"}`,
                   `Texto atual: ${String(state.desc || "").trim() || "sem texto"}`,
@@ -1101,11 +1611,13 @@
     const backgrounds = Object.keys(BACKGROUNDS);
     const fonts = Object.keys(FONTS).filter((key) => key !== state.font);
     const impacts = Object.keys(IMPACTS).filter((key) => key !== state.impact);
+    const strategies = Object.keys(STRATEGIES).filter((key) => key !== state.strategy);
 
     state.theme = shuffle(themes)[0] || state.theme;
     state.background = shuffle(backgrounds)[0] || "auto";
     state.font = shuffle(fonts)[0] || state.font;
     state.impact = shuffle(impacts)[0] || state.impact;
+    state.strategy = shuffle(strategies)[0] || state.strategy;
     state.accent = "";
 
     syncControls();
@@ -1117,7 +1629,17 @@
   const reset = () => {
     aiToken += 1;
     aiBusy = false;
-    state = Object.assign({}, DEFAULTS, { logoImage: null, bgImage: null });
+    imageAiToken += 1;
+    imageAiBusy = false;
+    imageAiReadyAt = 0;
+    window.clearInterval(imageAiTimer);
+    imageAiTimer = 0;
+    clearAudio();
+    state = Object.assign({}, DEFAULTS, {
+      logoImage: null,
+      bgImage: null,
+      bgAi: false
+    });
     clearStoredImages();
     if (logoInput) logoInput.value = "";
     if (bgInput) bgInput.value = "";
@@ -1134,6 +1656,8 @@
       aiButton.textContent = "frases com ia";
     }
     setAiStatus("5 manchetes de atenção");
+    setImageAiStatus("1 imagem a cada 45s · sem custo");
+    refreshImageAi();
     syncControls();
     render(0, false);
     saveState();
@@ -1141,45 +1665,76 @@
   };
 
   const exportImage = () => {
-    if (recording) return;
-    setStatus("gerando png…");
+    if (recording || exportingImage) return;
+    exportingImage = true;
+    const scale = state.exportScale === 2 ? 2 : 1;
+    const size = scale === 2 ? "2160 px" : "1080 px";
+    setStatus(`gerando png ${size}…`);
+    renderScale = scale;
     render(0, false);
     canvas.toBlob(
       (blob) => {
+        renderScale = 1;
+        render(0, false);
+        exportingImage = false;
         if (!blob) {
           setStatus("não foi possível gerar o png.", true);
           return;
         }
         download(blob, filename("png"));
-        setStatus(`imagem pronta · ${(blob.size / 1024).toFixed(0)} kb`);
+        setStatus(
+          `imagem ${size} pronta · ${(blob.size / 1024).toFixed(0)} kb`
+        );
       },
       "image/png",
-      0.96
+      1
     );
   };
 
-  const finishVideo = (blob) => {
+  const finishVideo = (blob, withAudio) => {
     if (!blob || !blob.size) {
       setStatus("a gravação saiu vazia · tente de novo.", true);
       return;
     }
     const extension = recMime.startsWith("video/mp4") ? "mp4" : "webm";
     download(blob, filename(extension));
+    const audioNote = withAudio ? " com áudio" : "";
     const note =
       extension === "mp4"
-        ? "vídeo mp4 pronto · adicione música no instagram"
-        : "vídeo webm pronto · se o instagram recusar, use chrome/edge atualizado";
+        ? `vídeo mp4${audioNote} pronto`
+        : `vídeo webm${audioNote} pronto · use chrome/edge se o instagram recusar`;
     setStatus(`${note} · ${(blob.size / 1048576).toFixed(1)} mb`);
   };
 
-  const exportVideo = () => {
+  const exportVideo = async () => {
     if (recording) return;
+    if (imageAiBusy) {
+      setStatus("aguarde o fundo com ia terminar antes de gravar.", true);
+      return;
+    }
     if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
       setStatus("este navegador não grava vídeo de canvas.", true);
       return;
     }
 
-    const mime = pickMime();
+    renderScale = 1;
+    render(0, false);
+
+    let audioTracks = [];
+    if (audioUrl && audioPreview) {
+      try {
+        audioPreview.loop = true;
+        audioPreview.currentTime = 0;
+        audioStream = await captureAudioStream();
+        if (audioStream) audioTracks = audioStream.getAudioTracks();
+      } catch (error) {
+        audioTracks = [];
+        audioStream = null;
+      }
+    }
+
+    const withAudio = audioTracks.length > 0;
+    const mime = pickMime(withAudio);
     if (!mime) {
       setStatus("este navegador não suporta gravação de vídeo.", true);
       return;
@@ -1187,14 +1742,15 @@
 
     let stream;
     try {
-      stream = canvas.captureStream(30);
+      const videoStream = canvas.captureStream(videoFps());
+      stream = new MediaStream([...videoStream.getVideoTracks(), ...audioTracks]);
       recorder = new MediaRecorder(stream, {
         mimeType: mime,
         videoBitsPerSecond: VIDEO_BITRATE
       });
     } catch (error) {
       try {
-        stream = stream || canvas.captureStream(30);
+        stream = stream || canvas.captureStream(videoFps());
         recorder = new MediaRecorder(stream);
       } catch (fallbackError) {
         setStatus("não foi possível iniciar a gravação.", true);
@@ -1204,10 +1760,21 @@
 
     recMime = recorder.mimeType || mime;
     recChunks = [];
+    recHasAudio = withAudio && stream.getAudioTracks().length > 0;
     setRecording(true);
-    setStatus("gravando · mantenha esta aba aberta");
+    setStatus(
+      `gravando ${state.duration}s${recHasAudio ? " com áudio" : ""} · mantenha esta aba aberta`
+    );
     if (progress) progress.hidden = false;
     setProgress(0);
+
+    if (withAudio) {
+      try {
+        await audioPreview.play();
+      } catch (error) {
+        recHasAudio = false;
+      }
+    }
 
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data && event.data.size) recChunks.push(event.data);
@@ -1215,23 +1782,41 @@
 
     recorder.addEventListener("error", () => {
       setRecording(false);
-      setStatus("a gravação falhou · tente novamente.", true);
+      if (audioPreview) audioPreview.pause();
+      setStatus(
+        recHasAudio
+          ? "a gravação falhou · tente de novo sem áudio."
+          : "a gravação falhou · tente novamente.",
+        true
+      );
     });
 
     recorder.addEventListener("stop", () => {
       setRecording(false);
       const blob = new Blob(recChunks, { type: recMime.split(";")[0] });
       if (stream) stream.getTracks().forEach((track) => track.stop());
+      if (audioStreamFromElement && audioStream) {
+        audioStream.getTracks().forEach((track) => track.stop());
+      }
+      audioStream = null;
+      audioStreamFromElement = false;
+      if (audioPreview) {
+        audioPreview.pause();
+        audioPreview.currentTime = 0;
+      }
+      const usedAudio = recHasAudio;
+      recHasAudio = false;
       render(0, false);
-      finishVideo(blob);
+      finishVideo(blob, usedAudio);
     });
 
     recorder.start(240);
 
+    const total = videoDuration();
     const started = performance.now();
     const tick = () => {
       const elapsed = performance.now() - started;
-      const ratio = Math.min(1, elapsed / VIDEO_MS);
+      const ratio = Math.min(1, elapsed / total);
       render(elapsed, true);
       setProgress(ratio);
       if (ratio < 1) {
@@ -1307,6 +1892,7 @@
     const image = new Image();
     image.onload = () => {
       state[key] = image;
+      if (key === "bgImage") state.bgAi = false;
       if (nameNode) {
         nameNode.textContent = file.name;
         nameNode.title = file.name;
@@ -1332,6 +1918,130 @@
     image.src = url;
   };
 
+  const aiImageSize = () => {
+    const current = FORMATS[state.format] || FORMATS.feed;
+    if (current.w === current.h) return { width: 1024, height: 1024 };
+    if (current.h > 1600) return { width: 720, height: 1280 };
+    return { width: 864, height: 1080 };
+  };
+
+  const generateImageBackground = async () => {
+    if (imageAiBusy) return;
+    const now = Date.now();
+    if (imageAiReadyAt > now) {
+      const seconds = Math.ceil((imageAiReadyAt - now) / 1000);
+      setImageAiStatus(`aguarde ${seconds}s para outra imagem`, true);
+      return;
+    }
+
+    const token = ++imageAiToken;
+    const style = IMAGE_STYLES[state.imageStyle] || IMAGE_STYLES.editorial;
+    let prompt = imagePromptInput ? imagePromptInput.value.trim() : state.imagePrompt;
+    if (!prompt) {
+      prompt = IMAGE_IDEAS[Math.floor(Math.random() * IMAGE_IDEAS.length)];
+      if (imagePromptInput) imagePromptInput.value = prompt;
+    }
+    state.imagePrompt = prompt;
+
+    imageAiBusy = true;
+    setImageAiStatus("gerando com ia · pode levar até 1 minuto");
+    refreshImageAi();
+    setStatus("criando fundo com ia…");
+
+    const size = aiImageSize();
+    const seed = Math.floor(Math.random() * 999999);
+    const fullPrompt = `${prompt}, ${style.prompt}, no text, no letters, no watermark, no logo`;
+    const url = `${AI_IMAGE_ENDPOINT}${encodeURIComponent(fullPrompt)}?width=${
+      size.width
+    }&height=${size.height}&seed=${seed}&nologo=true&model=flux&private=true`;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 100000);
+
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        const limited =
+          response.status === 402 ||
+          response.status === 429 ||
+          /limit|quota|rate/i.test(detail);
+        const error = new Error(
+          limited ? "limit" : response.status >= 500 ? "service" : `http ${response.status}`
+        );
+        error.status = response.status;
+        throw error;
+      }
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/") || !blob.size) {
+        throw new Error("formato");
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      const image = new Image();
+      image.decoding = "async";
+      image.crossOrigin = "anonymous";
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error("imagem"));
+        image.src = objectUrl;
+      }).finally(() => URL.revokeObjectURL(objectUrl));
+
+      if (token !== imageAiToken) return;
+
+      state.bgImage = image;
+      state.bgAi = true;
+      state.model = "foto";
+      if (bgName) {
+        const label = `ia · ${style.label}`;
+        bgName.textContent = label;
+        bgName.title = label;
+      }
+      if (bgClear) bgClear.hidden = false;
+
+      const data = compressImage(image, "bg");
+      const saved =
+        Boolean(data) && storeImage("bg", data, `ia · ${style.label}`, { ai: true });
+      imageAiReadyAt = Date.now() + AI_IMAGE_COOLDOWN;
+      syncControls();
+      render(0, false);
+      saveState();
+      setImageAiStatus(
+        saved ? "fundo pronto · salvo neste navegador" : "fundo pronto · não foi possível salvar",
+        !saved
+      );
+      setStatus(
+        saved
+          ? "fundo gerado · modelo foto ativado · 45s para outra imagem"
+          : "fundo gerado · modelo foto ativado · não foi possível salvar",
+        !saved
+      );
+    } catch (error) {
+      if (token !== imageAiToken) return;
+      const aborted = error.name === "AbortError";
+      const limited = error.message === "limit";
+      const service = error.message === "service";
+      imageAiReadyAt =
+        Date.now() + (limited || service || aborted ? AI_IMAGE_COOLDOWN : 8000);
+      const message = aborted
+        ? "tempo esgotado · tente de novo"
+        : limited
+          ? "limite gratuito atingido · tente em 45s"
+          : service
+            ? "serviço de imagem ocupado · tente em 45s"
+            : "não foi possível gerar · verifique a conexão";
+      setImageAiStatus(message, true);
+      setStatus("a geração do fundo falhou.", true);
+    } finally {
+      window.clearTimeout(timer);
+      if (token === imageAiToken) imageAiBusy = false;
+      refreshImageAi();
+      startImageAiClock();
+    }
+  };
+
   if (serviceSelect) {
     SERVICES.forEach((service) => {
       const option = document.createElement("option");
@@ -1341,7 +2051,7 @@
     });
     serviceSelect.addEventListener("change", () => {
       applyService(serviceSelect.value, true);
-      setStatus(DEFAULT_STATUS);
+      setStatus(defaultStatus());
       render(0, false);
       saveState();
     });
@@ -1369,6 +2079,63 @@
 
   if (impactSelect) {
     impactSelect.addEventListener("change", () => setImpact(impactSelect.value));
+  }
+
+  if (strategySelect) {
+    strategySelect.addEventListener("change", () => setStrategy(strategySelect.value));
+  }
+
+  if (treatmentSelect) {
+    treatmentSelect.addEventListener("change", () => setTreatment(treatmentSelect.value));
+  }
+
+  if (scaleSelect) {
+    scaleSelect.addEventListener("change", () => setExportScale(scaleSelect.value));
+  }
+
+  if (motionSelect) {
+    motionSelect.addEventListener("change", () => setMotion(motionSelect.value));
+  }
+
+  if (durationSelect) {
+    durationSelect.addEventListener("change", () => setDuration(durationSelect.value));
+  }
+
+  if (fpsSelect) {
+    fpsSelect.addEventListener("change", () => setFps(fpsSelect.value));
+  }
+
+  if (imageStyleSelect) {
+    imageStyleSelect.addEventListener("change", () =>
+      setImageStyle(imageStyleSelect.value)
+    );
+  }
+
+  if (imagePromptInput) {
+    imagePromptInput.addEventListener("input", () => {
+      state.imagePrompt = imagePromptInput.value;
+      queueSave();
+    });
+  }
+
+  if (imageAiButton) {
+    imageAiButton.addEventListener("click", () => {
+      void generateImageBackground();
+    });
+  }
+
+  if (audioInput) {
+    audioInput.addEventListener("change", () => {
+      loadAudio(audioInput.files && audioInput.files[0]);
+      audioInput.value = "";
+    });
+  }
+
+  if (audioClear) {
+    audioClear.addEventListener("click", () => {
+      clearAudio();
+      setStatus(defaultStatus());
+    });
   }
 
   if (accentInput) {
@@ -1439,24 +2206,31 @@
   if (bgClear) {
     bgClear.addEventListener("click", () => {
       state.bgImage = null;
+      state.bgAi = false;
       storeImage("bg", "", "");
       if (bgName) bgName.textContent = "nenhum";
       bgClear.hidden = true;
+      setImageAiStatus("1 imagem a cada 45s · sem custo");
       requestRender();
     });
   }
 
   window.MetierStudio = { open, close, isOpen };
 
+  const fontPreset = () => FONTS[state.font] || FONTS.archivo;
+
   const fontFamily = (display) => {
-    const preset = FONTS[state.font] || FONTS.archivo;
+    const preset = fontPreset();
     return display ? preset.display : preset.body;
   };
 
   const setFont = (size, weight, display) => {
+    const preset = fontPreset();
     const family = fontFamily(display);
-    const safeWeight = family.indexOf("Bebas Neue") >= 0 ? 400 : weight || 600;
-    ctx.font = `${safeWeight} ${size}px ${family}`;
+    const baseWeight = display && preset.weight ? preset.weight : weight || 600;
+    const safeWeight = family.indexOf("Bebas Neue") >= 0 ? 400 : baseWeight;
+    const style = display && preset.style ? `${preset.style} ` : "";
+    ctx.font = `${style}${safeWeight} ${size}px ${family}`;
     ctx.textBaseline = "top";
     ctx.textAlign = "left";
   };
@@ -1512,10 +2286,8 @@
   };
 
   const titleLineHeight = (size) => {
-    if (state.font === "editorial") return size * 1.04;
-    if (state.font === "impacto") return size * 0.92;
-    if (state.font === "mono") return size * 1;
-    return size * 0.97;
+    const preset = fontPreset();
+    return size * (preset.lineHeight || 0.97);
   };
 
   const drawTitleBar = (x, y, height) => {
@@ -1529,7 +2301,9 @@
   };
 
   const fitTitle = (text, maxWidth, start, min, maxLines) => {
-    const value = String(text || "").trim() || "metier";
+    const preset = fontPreset();
+    const raw = String(text || "").trim() || "metier";
+    const value = preset.upper ? raw.toUpperCase() : raw;
     const impact = IMPACTS[state.impact] || IMPACTS.equilibrado;
     const top = Math.max(min, Math.round(start * impact.titleScale));
     const bottom = Math.max(30, Math.round(min * impact.titleScale));
@@ -1593,11 +2367,91 @@
     return list;
   }
 
-  const drawCover = (image) => {
-    const scale = Math.max(W / image.width, H / image.height);
+  const treatmentFor = (kind) => {
+    const preset = TREATMENTS[state.treatment] || TREATMENTS.auto;
+    const filter = preset[kind] || "none";
+    return filter === "none" ? "" : filter;
+  };
+
+  const drawCover = (image, filter, cropBottom = 0) => {
+    const sourceHeight = image.height * (1 - cropBottom);
+    const scale = Math.max(W / image.width, H / sourceHeight);
     const width = image.width * scale;
-    const height = image.height * scale;
-    ctx.drawImage(image, (W - width) / 2, (H - height) / 2, width, height);
+    const height = sourceHeight * scale;
+    ctx.save();
+    if (filter) ctx.filter = filter;
+    ctx.drawImage(
+      image,
+      0,
+      0,
+      image.width,
+      sourceHeight,
+      (W - width) / 2,
+      (H - height) / 2,
+      width,
+      height
+    );
+    if ((TREATMENTS[state.treatment] || {}).duotone) {
+      ctx.filter = "none";
+      ctx.globalCompositeOperation = "color";
+      ctx.globalAlpha *= 0.42;
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  };
+
+  const motionAt = (time) => {
+    const total = videoDuration();
+    const progress = Math.max(0, Math.min(1, time / total));
+    const eased =
+      progress < 0.5
+        ? 2 * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+    if (state.motion === "pan") {
+      return { scale: 1.1, x: (eased - 0.5) * W * 0.09, y: 0, rotate: 0 };
+    }
+    if (state.motion === "drift") {
+      return {
+        scale: 1.08,
+        x: Math.sin(eased * Math.PI) * W * 0.025,
+        y: (eased - 0.5) * H * 0.055,
+        rotate: Math.sin(eased * Math.PI) * 0.008
+      };
+    }
+    if (state.motion === "pulse") {
+      return {
+        scale: 1.035 + Math.sin(eased * Math.PI * 2) * 0.022,
+        x: 0,
+        y: 0,
+        rotate: 0
+      };
+    }
+    if (state.motion === "still") {
+      return { scale: 1, x: 0, y: 0, rotate: 0 };
+    }
+    return {
+      scale: 1.035 + eased * 0.07,
+      x: 0,
+      y: -H * 0.012 * eased,
+      rotate: 0
+    };
+  };
+
+  const withMotion = (time, animate, draw) => {
+    if (!animate) {
+      draw();
+      return;
+    }
+    const motion = motionAt(time);
+    ctx.save();
+    ctx.translate(W / 2 + motion.x, H / 2 + motion.y);
+    ctx.rotate(motion.rotate);
+    ctx.scale(motion.scale, motion.scale);
+    ctx.translate(-W / 2, -H / 2);
+    draw();
+    ctx.restore();
   };
 
   const drawImageFit = (image, x, y, maxWidth, maxHeight) => {
@@ -1848,6 +2702,270 @@
     ctx.restore();
   };
 
+  const drawArch = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    const cx = W * 0.68;
+    const baseY = H * 1.02;
+    const width = W * 0.62;
+    const height = H * 0.8;
+    const radius = width / 2;
+    const top = baseY - height;
+    const centerY = top + radius;
+
+    const archPath = (scale) => {
+      const r = radius * scale;
+      const h = height * scale;
+      const beacon = baseY;
+      const center = beacon - h + r;
+      ctx.beginPath();
+      ctx.moveTo(cx - r, beacon);
+      ctx.lineTo(cx - r, center);
+      ctx.arc(cx, center, r, Math.PI, 0);
+      ctx.lineTo(cx + r, beacon);
+      ctx.closePath();
+    };
+
+    const wash = ctx.createLinearGradient(0, top, 0, baseY);
+    wash.addColorStop(0, hexToRgba(theme.accent, theme.light ? 0.18 : 0.24));
+    wash.addColorStop(0.58, hexToRgba(theme.accent, theme.light ? 0.08 : 0.1));
+    wash.addColorStop(1, hexToRgba(theme.accent, 0));
+    ctx.save();
+    archPath(1);
+    ctx.fillStyle = wash;
+    ctx.fill();
+    ctx.strokeStyle = hexToRgba(theme.accent, theme.light ? 0.3 : 0.42);
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(Math.sin(seconds * 0.12) * W * 0.006, 0);
+    ctx.strokeStyle = theme.lineSoft;
+    ctx.lineWidth = 1;
+    archPath(0.74);
+    ctx.stroke();
+    archPath(0.48);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = theme.lineSoft;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.88);
+    ctx.lineTo(W, H * 0.88);
+    ctx.stroke();
+    ctx.fillStyle = theme.accent;
+    ctx.beginPath();
+    ctx.arc(cx, H * 0.88, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const drawBeam = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    ctx.save();
+    ctx.translate(W * 0.92, -H * 0.12);
+    ctx.rotate(0.52 + Math.sin(seconds * 0.08) * 0.01);
+    const beam = ctx.createLinearGradient(0, 0, 0, H * 1.45);
+    beam.addColorStop(0, hexToRgba(theme.accent, theme.light ? 0.22 : 0.28));
+    beam.addColorStop(0.42, hexToRgba(theme.accent, theme.light ? 0.08 : 0.1));
+    beam.addColorStop(1, hexToRgba(theme.accent, 0));
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W * 0.34, 0);
+    ctx.lineTo(W * 1.02, H * 1.45);
+    ctx.lineTo(W * 0.5, H * 1.45);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = hexToRgba(theme.ink, theme.light ? 0.08 : 0.07);
+    ctx.lineWidth = 1;
+    for (let index = 1; index < 5; index += 1) {
+      const offset = index * W * 0.04;
+      ctx.beginPath();
+      ctx.moveTo(offset, 0);
+      ctx.lineTo(W * 0.72 + offset, H * 1.45);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = theme.lineSoft;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.16);
+    ctx.lineTo(W * 0.46, H * 0.16);
+    ctx.moveTo(0, H * 0.2);
+    ctx.lineTo(W * 0.22, H * 0.2);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawFan = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    const originX = W * 0.08;
+    const originY = H * 1.05;
+    const radius = Math.max(W, H) * 1.1;
+    ctx.save();
+    ctx.translate(originX, originY);
+    for (let index = 0; index < 23; index += 1) {
+      const angle = -Math.PI * 0.82 + (index / 22) * Math.PI * 0.62;
+      const inner = radius * (0.22 + (index % 3) * 0.015);
+      ctx.strokeStyle =
+        index % 6 === 0
+          ? hexToRgba(theme.accent, theme.light ? 0.24 : 0.32)
+          : theme.lineSoft;
+      ctx.lineWidth = index % 6 === 0 ? 1.4 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+      ctx.lineTo(
+        Math.cos(angle) * radius,
+        Math.sin(angle) * radius
+      );
+      ctx.stroke();
+    }
+    ctx.fillStyle = hexToRgba(theme.accent, theme.light ? 0.1 : 0.14);
+    ctx.beginPath();
+    ctx.arc(0, 0, W * 0.18 + Math.sin(seconds * 0.2) * 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(W * 0.88, H * 0.2, W * 0.09, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = theme.accent;
+    ctx.beginPath();
+    ctx.arc(W * 0.88 + W * 0.09, H * 0.2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const drawLines = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-0.58 + Math.sin(seconds * 0.06) * 0.008);
+    ctx.lineWidth = 1;
+    for (let index = -30; index <= 30; index += 1) {
+      const x = index * W * 0.045 + W * 0.02;
+      ctx.strokeStyle =
+        index % 7 === 0
+          ? hexToRgba(theme.accent, theme.light ? 0.26 : 0.3)
+          : theme.lineSoft;
+      ctx.beginPath();
+      ctx.moveTo(x, -H);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = hexToRgba(theme.ink, theme.light ? 0.05 : 0.035);
+    ctx.beginPath();
+    ctx.arc(W * 0.16, H * 0.18, W * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const drawMarble = () => {
+    const ribbons = [
+      { y: 0.12, amp: 0.06, alpha: 0.07, width: 34, color: theme.ink },
+      { y: 0.3, amp: 0.08, alpha: 0.1, width: 48, color: theme.accent },
+      { y: 0.48, amp: 0.05, alpha: 0.06, width: 26, color: theme.ink },
+      { y: 0.66, amp: 0.09, alpha: 0.09, width: 58, color: theme.accent },
+      { y: 0.84, amp: 0.06, alpha: 0.07, width: 40, color: theme.ink }
+    ];
+
+    ctx.save();
+    ribbons.forEach((ribbon, index) => {
+      const base = H * ribbon.y;
+      const bend = H * ribbon.amp;
+      ctx.beginPath();
+      ctx.moveTo(-W * 0.1, base);
+      ctx.bezierCurveTo(
+        W * 0.2,
+        base - bend * (index % 2 ? 1 : -1),
+        W * 0.62,
+        base + bend,
+        W * 1.1,
+        base - bend * 0.4
+      );
+      ctx.strokeStyle = hexToRgba(ribbon.color, theme.light ? ribbon.alpha * 0.7 : ribbon.alpha);
+      ctx.lineWidth = ribbon.width;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-W * 0.1, base - 2);
+      ctx.bezierCurveTo(
+        W * 0.3,
+        base - bend * 1.2,
+        W * 0.7,
+        base + bend * 0.9,
+        W * 1.1,
+        base - bend * 0.2
+      );
+      ctx.strokeStyle = hexToRgba(theme.ink, theme.light ? 0.06 : 0.055);
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    const haze = ctx.createRadialGradient(
+      W * 0.5,
+      H * 0.4,
+      0,
+      W * 0.5,
+      H * 0.4,
+      W * 0.9
+    );
+    haze.addColorStop(0, hexToRgba(theme.accent, theme.light ? 0.12 : 0.16));
+    haze.addColorStop(0.6, hexToRgba(theme.accent, 0.03));
+    haze.addColorStop(1, hexToRgba(theme.accent, 0));
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, W, H);
+  };
+
+  const drawTopo = (time, animate) => {
+    const seconds = animate ? time / 1000 : 0;
+    const cx = W * 0.72;
+    const cy = H * 0.34;
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let index = 0; index < 22; index += 1) {
+      const radius = W * (0.1 + index * 0.043);
+      ctx.strokeStyle =
+        index % 5 === 0
+          ? hexToRgba(theme.accent, theme.light ? 0.26 : 0.3)
+          : theme.lineSoft;
+      ctx.lineWidth = index % 5 === 0 ? 1.4 : 1;
+      ctx.beginPath();
+      ctx.ellipse(
+        Math.sin(index * 0.9) * W * 0.02 + Math.sin(seconds * 0.08) * 2,
+        Math.cos(index * 0.7) * H * 0.019,
+        radius * 1.16,
+        radius * 0.74,
+        -0.24 + index * 0.012,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = hexToRgba(theme.accent, theme.light ? 0.12 : 0.17);
+    ctx.beginPath();
+    ctx.arc(cx, cy, W * 0.045, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
   const drawBackground = (time, animate) => {
     const stops = theme.stops || THEMES.noir.stops;
     const base = ctx.createLinearGradient(0, 0, W, H);
@@ -1859,9 +2977,10 @@
 
     if (state.bgImage) {
       ctx.save();
-      ctx.globalAlpha = theme.light ? 0.28 : 0.34;
-      ctx.filter = "grayscale(1) contrast(1.05)";
-      drawCover(state.bgImage);
+      ctx.globalAlpha = theme.light ? 0.34 : 0.4;
+      withMotion(time, animate, () =>
+        drawCover(state.bgImage, treatmentFor("texture"))
+      );
       ctx.restore();
       const scrim = ctx.createLinearGradient(0, 0, 0, H);
       scrim.addColorStop(0, hexToRgba(theme.bg, 0.42));
@@ -1889,16 +3008,28 @@
       ctx.lineTo(W, step * 3);
       ctx.stroke();
       ctx.restore();
+    } else if (style === "arch") {
+      drawArch(time, animate);
     } else if (style === "aurora") {
       drawAurora(time, animate);
-    } else if (style === "halo") {
-      drawHalo(time, animate);
-    } else if (style === "waves") {
-      drawWaves(time, animate);
+    } else if (style === "beam") {
+      drawBeam(time, animate);
     } else if (style === "blocks") {
       drawBlocks(time, animate);
+    } else if (style === "fan") {
+      drawFan(time, animate);
+    } else if (style === "halo") {
+      drawHalo(time, animate);
+    } else if (style === "lines") {
+      drawLines(time, animate);
+    } else if (style === "marble") {
+      drawMarble();
     } else if (style === "paper") {
       drawPaper();
+    } else if (style === "topo") {
+      drawTopo(time, animate);
+    } else if (style === "waves") {
+      drawWaves(time, animate);
     }
 
     if (style !== "clean") {
@@ -2047,31 +3178,6 @@
       "left",
       theme.faint
     );
-  };
-
-  const drawMeta = () => {
-    drawTracked(
-      format.meta.toUpperCase(),
-      W - margin,
-      topSafe + 12,
-      12,
-      600,
-      2.8,
-      "right",
-      theme.soft
-    );
-    ctx.save();
-    ctx.strokeStyle = theme.lineSoft;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(W - margin - 96, topSafe + 36);
-    ctx.lineTo(W - margin, topSafe + 36);
-    ctx.stroke();
-    ctx.fillStyle = theme.accent;
-    ctx.beginPath();
-    ctx.arc(W - margin, topSafe + 36, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   };
 
   const drawChip = (top, label) => {
@@ -2371,7 +3477,134 @@
     drawCta();
   };
 
-  const drawContent = () => {
+  const drawFotoBackdrop = (time, animate) => {
+    const image = state.bgImage;
+    const story = format.h > 1500;
+
+    if (image) {
+      ctx.save();
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, W, H);
+      withMotion(time, animate, () =>
+        drawCover(image, treatmentFor("photo"), state.bgAi ? 0.06 : 0)
+      );
+      ctx.restore();
+
+      const top = ctx.createLinearGradient(0, 0, 0, H * 0.34);
+      top.addColorStop(0, "rgba(4, 5, 6, 0.7)");
+      top.addColorStop(0.55, "rgba(4, 5, 6, 0.22)");
+      top.addColorStop(1, "rgba(4, 5, 6, 0)");
+      ctx.fillStyle = top;
+      ctx.fillRect(0, 0, W, H * 0.34);
+
+      const bottom = ctx.createLinearGradient(0, H * 0.3, 0, H);
+      bottom.addColorStop(0, "rgba(4, 5, 6, 0)");
+      bottom.addColorStop(0.48, "rgba(4, 5, 6, 0.5)");
+      bottom.addColorStop(0.78, "rgba(4, 5, 6, 0.86)");
+      bottom.addColorStop(1, "rgba(4, 5, 6, 0.96)");
+      ctx.fillStyle = bottom;
+      ctx.fillRect(0, H * 0.3, W, H * 0.7);
+    } else {
+      drawBackground(time, animate);
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(theme.ink, 0.16);
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([7, 10]);
+      roundedRect(margin, topSafe + (story ? 170 : 140), W - margin * 2, H * 0.34, 24);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawTracked(
+        "FOTO",
+        W / 2,
+        topSafe + (story ? 252 : 202),
+        22,
+        600,
+        7,
+        "center",
+        theme.soft
+      );
+      drawTracked(
+        "envie ou gere um fundo",
+        W / 2,
+        topSafe + (story ? 292 : 238),
+        12,
+        500,
+        1.8,
+        "center",
+        theme.faint
+      );
+      ctx.restore();
+    }
+  };
+
+  const drawFotoText = () => {
+    const story = format.h > 1500;
+    const service = currentService();
+    const footerY = H - bottomSafe - 18;
+    const ctaHeight = format.h > 1500 ? 68 : 60;
+    const ctaTop = footerY - 30 - 18 - ctaHeight;
+    const maxTitle = W - margin * 2;
+    const fit = fitTitle(state.title || "metier", maxTitle, story ? 104 : 86, 52, 3);
+    const description = String(state.desc || "").trim();
+    const desc = description
+      ? fitText(
+          description,
+          Math.min(maxTitle, W * 0.76),
+          story ? 27 : 24,
+          18,
+          2,
+          400
+        )
+      : null;
+
+    const descHeight = desc ? desc.lines.length * desc.lineHeight + (story ? 26 : 20) : 0;
+    const blockBottom = ctaTop - (story ? 54 : 42);
+    const titleHeight = fit.lines.length * fit.lineHeight;
+    const titleTop = Math.max(
+      topSafe + (story ? 230 : 172),
+      blockBottom - descHeight - titleHeight
+    );
+
+    drawTitleBar(margin, titleTop, titleHeight);
+    ctx.save();
+    ctx.fillStyle = theme.ink;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 6;
+    fit.lines.forEach((line, index) => {
+      setFont(fit.size, (IMPACTS[state.impact] || IMPACTS.equilibrado).weight, true);
+      ctx.fillText(line, margin, titleTop + index * fit.lineHeight);
+    });
+    ctx.restore();
+
+    let cursor = titleTop + titleHeight;
+    if (desc) {
+      cursor += story ? 26 : 20;
+      setFont(desc.size, 400);
+      ctx.fillStyle = theme.soft;
+      desc.lines.forEach((line, index) => {
+        ctx.fillText(line, margin, cursor + index * desc.lineHeight);
+      });
+    }
+
+    const labelTop = titleTop - (story ? 58 : 48);
+    if (labelTop > topSafe + (story ? 150 : 120)) {
+      drawTracked(
+        `${service.index} · ${service.kicker}`,
+        margin,
+        labelTop,
+        12,
+        600,
+        2.8,
+        "left",
+        theme.soft
+      );
+    }
+
+    drawCta();
+  };
+
+  const drawContent = (time, animate) => {
     if (state.model === "cartaz") {
       drawCartaz();
       return;
@@ -2477,43 +3710,61 @@
     topSafe = format.safeTop;
     bottomSafe = format.safeBottom;
 
-    if (canvas.width !== W || canvas.height !== H) {
-      canvas.width = W;
-      canvas.height = H;
+    if (state.model === "foto" && state.bgImage) {
+      theme = Object.assign({}, theme, {
+        ink: "#ffffff",
+        soft: "rgba(255, 255, 255, 0.84)",
+        faint: "rgba(255, 255, 255, 0.6)",
+        line: "rgba(255, 255, 255, 0.26)",
+        lineSoft: "rgba(255, 255, 255, 0.16)",
+        card: "rgba(255, 255, 255, 0.1)",
+        grid: "rgba(255, 255, 255, 0.05)",
+        pillFill: "#f4f6f8",
+        pillText: "#08090b"
+      });
     }
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const scale = renderScale;
+    const pixelWidth = Math.max(1, Math.round(W * scale));
+    const pixelHeight = Math.max(1, Math.round(H * scale));
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.textBaseline = "top";
     ctx.textAlign = "left";
 
-    ctx.save();
-    if (animate) {
-      const progress = Math.min(1, time / VIDEO_MS);
-      const zoom = 1 + progress * 0.045;
-      ctx.translate(W / 2, H / 2);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-W / 2, -H / 2 - H * progress * 0.006);
+    const animateFx = animate && state.motion !== "still";
+
+    if (state.model === "foto") {
+      drawFotoBackdrop(time, animateFx);
+      drawParticles(time, animateFx);
+      drawBrand();
+      drawFotoText();
+      drawFooter();
+    } else {
+      drawBackground(time, animateFx);
+      drawOrbit(time, animateFx);
+      drawParticles(time, animateFx);
+      drawBrand();
+      drawContent(time, animateFx);
+      drawFooter();
     }
 
-    drawBackground(time, animate);
-    drawOrbit(time, animate);
-    drawParticles(time, animate);
-    drawBrand();
-    drawMeta();
-    drawContent(time, animate);
-    drawFooter();
-    ctx.restore();
-
-    if (animate) drawShine(time);
-    drawGrain(time, animate);
+    if (animateFx && state.model !== "foto") drawShine(time);
+    drawGrain(time, animateFx);
   }
 
   loadState();
   restoreStoredImages();
   syncControls();
+  refreshImageAi();
+  startImageAiClock();
   render(0, false);
-  setStatus(DEFAULT_STATUS);
+  setStatus(defaultStatus());
 
   if (document.fonts && document.fonts.load) {
     Promise.all([
