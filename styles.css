@@ -1961,6 +1961,29 @@ canvas {
   color: var(--accent);
 }
 
+.tracker__retry {
+  margin-top: 4px;
+  padding: 8px 14px;
+  border: 1px solid rgba(166, 190, 212, 0.22);
+  background: transparent;
+  color: var(--accent-bright);
+  font: inherit;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.tracker__retry[hidden] {
+  display: none;
+}
+
+.tracker__retry:hover,
+.tracker__retry:focus-visible {
+  border-color: var(--accent-bright);
+  color: var(--text);
+}
+
 .tracker__spinner {
   width: 26px;
   height: 26px;

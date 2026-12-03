@@ -36,7 +36,7 @@
   <link rel="dns-prefetch" href="//widget.sndcdn.com" />
   <link rel="dns-prefetch" href="//i1.sndcdn.com" />
   <link rel="dns-prefetch" href="//dwt.soundcloud.com" />
-  <link rel="stylesheet" href="styles.css?v=metier41" />
+  <link rel="stylesheet" href="styles.css?v=metier42" />
   <script src="members.js?v=metier3"></script>
   <script>
     (function () {
@@ -507,9 +507,10 @@
           loading="lazy"
           allow="clipboard-write; fullscreen"
         ></iframe>
-        <div class="tracker__loading" id="trackerLoading">
+        <div class="tracker__loading" id="trackerLoading" role="status" aria-live="polite">
           <span class="tracker__spinner" aria-hidden="true"></span>
           <span id="trackerLoadingText">carregando tracker...</span>
+          <button class="tracker__retry" id="trackerRetry" type="button" hidden>tentar de novo</button>
         </div>
       </div>
     </div>
@@ -1254,7 +1255,7 @@
   <script src="ideas.js?v=metier4"></script>
   <script src="pwa.js?v=metier7"></script>
   <script src="lobby.js?v=metier4"></script>
-  <script src="roles.js?v=metier13"></script>
+  <script src="roles.js?v=metier14"></script>
   <script src="auth.js?v=metier8" defer></script>
 </body>
 </html>

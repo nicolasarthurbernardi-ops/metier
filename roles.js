@@ -28,6 +28,7 @@
   const trackerFrame = document.getElementById("trackerFrame");
   const trackerLoading = document.getElementById("trackerLoading");
   const trackerLoadingText = document.getElementById("trackerLoadingText");
+  const trackerRetry = document.getElementById("trackerRetry");
   const trackerExternal = document.getElementById("trackerExternal");
   const trackerClose = document.getElementById("trackerClose");
   const lobbyTab = document.getElementById("panelTabLobby");
@@ -48,6 +49,8 @@
   let trackerOpen = false;
   let trackerHideTimer = 0;
   let trackerLoadTimer = 0;
+  let trackerWakeToken = 0;
+  let trackerHealthSeen = false;
 
   const normalize = (email) => String(email || "").trim().toLowerCase();
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -573,11 +576,134 @@
     }
   };
 
-  const setTrackerLoading = (message, isError) => {
+  const setTrackerLoading = (message, isError, showRetry = false) => {
     if (!trackerLoading) return;
     trackerLoading.hidden = false;
     trackerLoading.classList.toggle("is-error", Boolean(isError));
+    if (trackerRetry) trackerRetry.hidden = !showRetry;
     if (trackerLoadingText && message) trackerLoadingText.textContent = message;
+  };
+
+  const trackerHealthUrl = () => {
+    const base = trackerUrl();
+    if (!base) return "";
+    try {
+      const url = new URL("api/health", base);
+      url.searchParams.set("wake", String(Date.now()));
+      return url.href;
+    } catch (error) {
+      return "";
+    }
+  };
+
+  const trackerIconUrl = () => {
+    const base = trackerUrl();
+    if (!base) return "";
+    try {
+      const url = new URL("favicon.svg", base);
+      url.searchParams.set("wake", String(Date.now()));
+      return url.href;
+    } catch (error) {
+      return "";
+    }
+  };
+
+  const fetchTrackerHealth = async () => {
+    const url = trackerHealthUrl();
+    if (!url) return false;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(url, {
+        cache: "no-store",
+        mode: "cors",
+        signal: controller.signal
+      });
+      if (!response.ok) return false;
+      const data = await response.json();
+      return Boolean(data && data.ok);
+    } catch (error) {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  const probeTrackerIcon = () => new Promise((resolve) => {
+    const url = trackerIconUrl();
+    if (!url) {
+      resolve(false);
+      return;
+    }
+    const image = new Image();
+    let settled = false;
+    const finish = (ready) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      resolve(ready);
+    };
+    const timer = window.setTimeout(() => finish(false), 6000);
+    image.onload = () => finish(image.naturalWidth > 0);
+    image.onerror = () => finish(false);
+    image.src = url;
+  });
+
+  const trackerReady = async () => {
+    if (await fetchTrackerHealth()) {
+      trackerHealthSeen = true;
+      return true;
+    }
+    if (trackerHealthSeen) return false;
+    return probeTrackerIcon();
+  };
+
+  const loadTrackerFrame = () => {
+    if (!trackerFrame) return;
+    const url = trackerUrl();
+    if (!url) {
+      setTrackerLoading("tracker indisponível · abra em nova aba", true, true);
+      return;
+    }
+    setTrackerLoading("carregando tracker...", false, false);
+    trackerFrame.dataset.loaded = "";
+    const separator = url.includes("?") ? "&" : "?";
+    trackerFrame.src = `${url}${separator}wake=${Date.now()}`;
+    window.clearTimeout(trackerLoadTimer);
+    trackerLoadTimer = window.setTimeout(() => {
+      if (trackerFrame.dataset.loaded !== "1") {
+        setTrackerLoading("tracker não respondeu · tente de novo", true, true);
+      }
+    }, 20000);
+  };
+
+  const wakeTracker = async () => {
+    if (!trackerFrame) return;
+    const token = ++trackerWakeToken;
+    const started = Date.now();
+    window.clearTimeout(trackerLoadTimer);
+    setTrackerLoading("acordando o tracker...", false, false);
+    while (token === trackerWakeToken && trackerOpen) {
+      if (await trackerReady()) {
+        if (token !== trackerWakeToken) return;
+        loadTrackerFrame();
+        return;
+      }
+      if (token !== trackerWakeToken) return;
+      const elapsed = Math.round((Date.now() - started) / 1000);
+      if (elapsed >= 100) {
+        setTrackerLoading("o tracker não acordou · tente de novo ou abra em nova aba", true, true);
+        return;
+      }
+      setTrackerLoading(
+        elapsed < 8 ? "acordando o tracker..." : `acordando o tracker · ${elapsed}s`,
+        false,
+        false
+      );
+      await new Promise((resolve) => window.setTimeout(resolve, 2500));
+    }
   };
 
   const openTracker = () => {
@@ -616,17 +742,10 @@
     if (trackerFrame) {
       const loaded = trackerFrame.dataset.loaded === "1";
       if (!loaded) {
-        setTrackerLoading("carregando tracker...", false);
-        trackerFrame.dataset.loaded = "";
-        trackerFrame.src = url;
-        window.clearTimeout(trackerLoadTimer);
-        trackerLoadTimer = window.setTimeout(() => {
-          if (trackerFrame.dataset.loaded !== "1") {
-            setTrackerLoading("tracker não respondeu · tente abrir em nova aba", true);
-          }
-        }, 15000);
+        wakeTracker();
       } else if (trackerLoading) {
         trackerLoading.hidden = true;
+        if (trackerRetry) trackerRetry.hidden = true;
       }
     }
 
@@ -638,7 +757,9 @@
   const closeTracker = (options = {}) => {
     if (!trackerOpen || !tracker) return;
     trackerOpen = false;
+    trackerWakeToken += 1;
     window.clearTimeout(trackerHideTimer);
+    window.clearTimeout(trackerLoadTimer);
     tracker.classList.remove("is-open");
 
     if (options.immediate) {
@@ -667,6 +788,14 @@
       window.clearTimeout(trackerLoadTimer);
       trackerFrame.dataset.loaded = "1";
       if (trackerLoading) trackerLoading.hidden = true;
+      if (trackerRetry) trackerRetry.hidden = true;
+    });
+  }
+
+  if (trackerRetry) {
+    trackerRetry.addEventListener("click", () => {
+      if (!trackerOpen) return;
+      wakeTracker();
     });
   }
 
