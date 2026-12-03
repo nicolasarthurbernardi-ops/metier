@@ -30,6 +30,7 @@
   let sheetOpen = false;
   let lastTrigger = null;
   let statusTimer = 0;
+  let installing = false;
 
   const isStandalone = () =>
     standaloneQuery.matches || window.navigator.standalone === true;
@@ -155,7 +156,7 @@
               { icon: "plus", text: "Escolha “Adicionar à Tela de Início” e confirme." }
             ]
       );
-    } else if (deferredPrompt) {
+    } else if (deferredPrompt || typeof navigator.install === "function") {
       if (copyNode) {
         copyNode.textContent = "O metier vira um app independente, com ícone próprio e tela cheia.";
       }
@@ -190,7 +191,12 @@
       copyButton.hidden = isIOS && isSafari && !isInApp;
       copyButton.textContent = needsCopy ? "copiar endereço" : "copiar link";
     }
-    if (actionButton) actionButton.hidden = !deferredPrompt || isIOS || isInApp;
+    if (actionButton) {
+      actionButton.hidden =
+        isIOS || isInApp || (typeof navigator.install !== "function" && !deferredPrompt);
+      actionButton.disabled = false;
+      actionButton.textContent = "instalar agora";
+    }
     if (dismissButton) dismissButton.textContent = isIOS || isInApp ? "entendi" : "agora não";
     sheet.hidden = false;
     void sheet.offsetWidth;
@@ -217,8 +223,37 @@
     }, 280);
   };
 
+  const runInstallApi = () => {
+    if (installing || typeof navigator.install !== "function") {
+      return Promise.resolve("unavailable");
+    }
+    installing = true;
+    return navigator
+      .install()
+      .then(() => {
+        applyState();
+        if (sheetOpen) closeSheet();
+        return "ok";
+      })
+      .catch((error) => (error && error.name === "AbortError" ? "aborted" : "error"))
+      .then((result) => {
+        installing = false;
+        return result;
+      });
+  };
+
   const requestInstall = (trigger) => {
-    if (!deferredPrompt || isIOS || isInApp) {
+    if (isStandalone() || isIOS || isInApp) {
+      if (!isStandalone()) openSheet(trigger);
+      return;
+    }
+    if (typeof navigator.install === "function") {
+      runInstallApi().then((result) => {
+        if (result === "error") openSheet(trigger);
+      });
+      return;
+    }
+    if (!deferredPrompt) {
       openSheet(trigger);
       return;
     }
@@ -248,15 +283,40 @@
   if (scrim) scrim.addEventListener("click", closeSheet);
   if (actionButton) {
     actionButton.addEventListener("click", () => {
-      if (!deferredPrompt || isIOS || isInApp) return;
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice
-        .then((choice) => {
-          if (choice && choice.outcome === "accepted") applyState();
-          closeSheet();
-        })
-        .catch(() => {});
+      if (isIOS || isInApp) return;
+      if (statusNode) statusNode.textContent = "";
+      if (typeof navigator.install === "function") {
+        const label = actionButton.textContent;
+        actionButton.disabled = true;
+        actionButton.textContent = "abrindo...";
+        runInstallApi().then((result) => {
+          actionButton.disabled = false;
+          actionButton.textContent = label;
+          if (result === "error") {
+            showStatus("não foi possível instalar por aqui");
+          }
+        });
+        return;
+      }
+      if (!deferredPrompt) {
+        showStatus("use o ícone de instalação na barra de endereço");
+        return;
+      }
+      const promptEvent = deferredPrompt;
       deferredPrompt = null;
+      try {
+        promptEvent.prompt();
+        promptEvent.userChoice
+          .then((choice) => {
+            if (choice && choice.outcome === "accepted") {
+              applyState();
+              closeSheet();
+            }
+          })
+          .catch(() => {});
+      } catch (error) {
+        showStatus("não foi possível abrir o instalador");
+      }
     });
   }
 
@@ -423,6 +483,7 @@
     close: closeSheet,
     install: requestInstall,
     hasPrompt: () => !!deferredPrompt,
+    hasInstallApi: () => typeof navigator.install === "function",
     isStandalone,
     isIOS,
     isAndroid,
